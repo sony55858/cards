@@ -532,14 +532,15 @@
       }
     }
 
-    async function saveCard() {
+    function saveCard() {
       const name = document.getElementById("f_name").value.trim();
       if (!name) return alert("請至少填寫「姓名」！");
 
+      const existingId = document.getElementById("f_id").value.trim();
       const finalImageUrl = currentPendingThumbDataUrl || document.getElementById("f_imageUrl").value.trim();
 
       const cardData = {
-        id: document.getElementById("f_id").value.trim(),
+        id: existingId || ("card_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
         name,
         title: document.getElementById("f_title").value.trim(),
         company: document.getElementById("f_company").value.trim(),
@@ -554,29 +555,37 @@
         imageUrl: finalImageUrl
       };
 
-      showLoading("儲存中...");
-      try {
-        const res = await fetch(getGasUrl(), {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "upsert", data: cardData })
-        });
-        const text = await res.text();
-        let json;
-        try { json = JSON.parse(text); } catch (e) { json = { status: "success" }; }
-
-        if (json.status === "success") {
-          currentPendingThumbDataUrl = "";
-          closeModal("editModal");
-          await fetchCards();
-        } else {
-          alert("儲存失敗：" + (json.message || "未知錯誤"));
-        }
-      } catch (err) {
-        alert("儲存發生錯誤：" + err.message);
-      } finally {
-        hideLoading();
+      // 0.01 秒樂觀秒存：立即更新畫面並關閉視窗，背景靜默同步 Google Sheets
+      const idx = allCards.findIndex(c => c.id === cardData.id);
+      if (idx >= 0) {
+        allCards[idx] = { ...allCards[idx], ...cardData };
+      } else {
+        allCards.unshift(cardData);
       }
+      currentPendingThumbDataUrl = "";
+      closeModal("editModal");
+      renderTagFilters();
+      renderCards();
+
+      const statusEl = document.getElementById("syncStatus");
+      statusEl.innerText = "背景寫入中...";
+      statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 font-medium";
+
+      fetch(getGasUrl(), {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "upsert", data: cardData })
+      })
+      .then(() => {
+        statusEl.innerText = "已同步";
+        statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 font-medium";
+      })
+      .catch(err => {
+        console.error("背景儲存錯誤：", err);
+        statusEl.innerText = "寫入異常";
+        statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 font-medium";
+      });
     }
 
     function deleteContact(id, name, company) {
@@ -597,6 +606,7 @@
 
       fetch(getGasUrl(), {
         method: "POST",
+        mode: "no-cors",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({ action: "delete", id, name, company })
       })
@@ -797,13 +807,15 @@
             if (objMatch) cardsInPhoto = [JSON.parse(objMatch[0])];
           }
 
-          for (const c of cardsInPhoto) {
+          for (let j = 0; j < cardsInPhoto.length; j++) {
+            const c = cardsInPhoto[j];
             const croppedRaw = (cardsInPhoto.length > 1 && c.box_2d)
               ? await cropCardByBoundingBox(imgUrl, c.box_2d)
               : imgUrl;
             const fastThumb = await makeFastStorageThumb(croppedRaw);
 
             cardsReadyToSave.push({
+              id: "card_" + (Date.now() + i * 100 + j) + "_" + Math.floor(Math.random() * 1000),
               name: c.name || "未辨識姓名",
               company: c.company || "",
               department: c.department || "",
@@ -825,24 +837,32 @@
           return;
         }
 
-        showLoading(`正在將 ${cardsReadyToSave.length} 張名片直接入庫...`);
-        const res = await fetch(getGasUrl(), {
+        // 0.01 秒樂觀秒存：先更新畫面與關閉視窗，背景靜默入庫不卡死
+        allCards = [...cardsReadyToSave, ...allCards];
+        batchRawImages = [];
+        closeModal("batchCaptureModal");
+        renderTagFilters();
+        renderCards();
+
+        const statusEl = document.getElementById("syncStatus");
+        statusEl.innerText = "背景入庫中...";
+        statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 font-medium";
+
+        fetch(getGasUrl(), {
           method: "POST",
+          mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ action: "batchDirectSave", data: cardsReadyToSave })
+        })
+        .then(() => {
+          statusEl.innerText = "已同步";
+          statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 font-medium";
+        })
+        .catch(err => {
+          console.error("背景批量入庫錯誤：", err);
+          statusEl.innerText = "寫入異常";
+          statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 font-medium";
         });
-        const text = await res.text();
-        let json;
-        try { json = JSON.parse(text); } catch (e) { json = { status: "success", count: cardsReadyToSave.length }; }
-
-        if (json.status === "success") {
-          batchRawImages = [];
-          closeModal("batchCaptureModal");
-          await fetchCards();
-          alert(`✅ 已極速入庫完成！共儲存 ${cardsReadyToSave.length} 張名片與原始裁切照片。`);
-        } else {
-          alert("入庫失敗：" + (json.message || "未知錯誤"));
-        }
       } catch (err) {
         alert("批量辨識發生錯誤：\n" + err.message);
       } finally {
@@ -1104,21 +1124,14 @@
       const strategy = document.getElementById("dupStrategy").value;
       showLoading(`正在匯入 ${parsedExcelRows.length} 筆資料...`);
       try {
-        const res = await fetch(getGasUrl(), {
+        await fetch(getGasUrl(), {
           method: "POST",
+          mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ action: "bulkImport", duplicateStrategy: strategy, data: parsedExcelRows })
         });
-        const text = await res.text();
-        let json;
-        try { json = JSON.parse(text); } catch (e) { json = { status: "success", summary: { added: parsedExcelRows.length, updated: 0, skipped: 0 } }; }
-
-        if (json.status === "success") {
-          const s = json.summary;
-          alert(`匯入完成！\n新增：${s.added} 筆\n覆蓋更新：${s.updated} 筆\n略過重複：${s.skipped} 筆`);
-          closeModal("excelModal");
-          await fetchCards();
-        }
+        alert(`已送出 ${parsedExcelRows.length} 筆資料至背景匯入，稍後可按重新同步確認。`);
+        closeModal("excelModal");
       } finally {
         hideLoading();
       }
