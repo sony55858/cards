@@ -23,14 +23,14 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
     .ff-panel {
-      background: linear-gradient(180deg, rgba(16, 29, 61, 0.92) 0%, rgba(9, 17, 38, 0.96) 100%);
+      background: linear-gradient(180deg, rgba(16, 29, 61, 0.94) 0%, rgba(9, 17, 38, 0.98) 100%);
       border: 1.5px solid rgba(245, 196, 81, 0.65);
       box-shadow:
         inset 0 0 0 1px rgba(254, 240, 138, 0.22),
         0 8px 24px rgba(0, 0, 0, 0.55);
     }
     .ff-card {
-      background: linear-gradient(165deg, rgba(19, 35, 74, 0.92) 0%, rgba(10, 19, 43, 0.96) 100%);
+      background: linear-gradient(165deg, rgba(19, 35, 74, 0.94) 0%, rgba(10, 19, 43, 0.98) 100%);
       border: 1.5px solid rgba(245, 196, 81, 0.55);
       box-shadow:
         inset 0 0 0 1px rgba(254, 240, 138, 0.16),
@@ -48,11 +48,6 @@
     .ff-gold-text {
       color: #fde68a;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
-    }
-    .ff-avatar-frame {
-      background: radial-gradient(circle at 30% 25%, rgba(125, 211, 252, 0.28), rgba(15, 23, 42, 0.95));
-      border: 1.5px solid rgba(251, 191, 36, 0.75);
-      box-shadow: inset 0 0 10px rgba(56, 189, 248, 0.25);
     }
   </style>
 </head>
@@ -82,7 +77,7 @@
       <div class="relative">
         <i data-lucide="search" class="w-4 h-4 text-amber-300/80 absolute left-3.5 top-3"></i>
         <input type="text" id="searchInput" oninput="renderCards()"
-          placeholder="搜尋姓名、公司、職稱、電話、分機、Email、場合或標籤..."
+          placeholder="搜尋姓名、公司、統編、職稱、電話、Email、場合或標籤..."
           class="w-full pl-10 pr-9 py-2 bg-slate-950/75 text-slate-100 placeholder-slate-400 border border-amber-400/45 focus:border-amber-300 rounded-xl text-sm outline-none transition" />
         <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-2.5 text-amber-300/70 hover:text-amber-200">
           <i data-lucide="x-circle" class="w-4 h-4"></i>
@@ -225,69 +220,132 @@
 
         <input type="hidden" id="f_id" />
         <input type="hidden" id="f_imageUrl" />
+
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-amber-200 mb-1">姓名 *</label>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-amber-200">姓名 *</label>
+              <button type="button" onclick="copyFieldValue('f_name', '姓名')" class="text-[11px] text-amber-300 hover:text-amber-200 flex items-center gap-0.5">
+                <i data-lucide="copy" class="w-3 h-3"></i> 複製
+              </button>
+            </div>
             <input id="f_name" type="text" class="w-full border border-amber-400/35 bg-slate-950/70 text-white rounded-lg px-3 py-2 focus:border-amber-300 outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-amber-200 mb-1">職稱</label>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-amber-200">職稱</label>
+              <button type="button" onclick="copyFieldValue('f_title', '職稱')" class="text-[11px] text-amber-300 hover:text-amber-200 flex items-center gap-0.5">
+                <i data-lucide="copy" class="w-3 h-3"></i> 複製
+              </button>
+            </div>
             <input id="f_title" type="text" class="w-full border border-amber-400/35 bg-slate-950/70 text-white rounded-lg px-3 py-2 focus:border-amber-300 outline-none" />
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-amber-200 mb-1">公司名稱</label>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-amber-200">公司名稱</label>
+              <button type="button" onclick="copyFieldValue('f_company', '公司名稱')" class="text-[11px] text-amber-300 hover:text-amber-200 flex items-center gap-0.5">
+                <i data-lucide="copy" class="w-3 h-3"></i> 複製
+              </button>
+            </div>
             <input id="f_company" type="text" class="w-full border border-amber-400/35 bg-slate-950/70 text-white rounded-lg px-3 py-2 focus:border-amber-300 outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-amber-200 mb-1">部門</label>
-            <input id="f_department" type="text" class="w-full border border-amber-400/35 bg-slate-950/70 text-white rounded-lg px-3 py-2 focus:border-amber-300 outline-none" />
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-amber-200">統一編號</label>
+              <button type="button" onclick="copyFieldValue('f_taxId', '統一編號')" class="text-[11px] text-amber-300 hover:text-amber-200 flex items-center gap-0.5">
+                <i data-lucide="copy" class="w-3 h-3"></i> 複製
+              </button>
+            </div>
+            <input id="f_taxId" type="text" maxlength="10" placeholder="8碼統編" class="w-full border border-amber-400/35 bg-slate-950/70 text-white font-mono rounded-lg px-3 py-2 focus:border-amber-300 outline-none" />
           </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-semibold text-amber-200">部門</label>
+            <button type="button" onclick="copyFieldValue('f_department', '部門')" class="text-[11px] text-amber-300 hover:text-amber-200 flex items-center gap-0.5">
+              <i data-lucide="copy" class="w-3 h-3"></i> 複製
+            </button>
+          </div>
+          <input id="f_department" type="text" class="w-full border border-amber-400/35 bg-slate-950/70 text-white rounded-lg px-3 py-2 focus:border-amber-300 outline-none" />
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-amber-200 mb-1">手機號碼</label>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-amber-200">手機號碼</label>
+              <button type="button" onclick="copyFieldValue('f_mobile', '手機號碼')" class="text-[11px] text-amber-300 hover:text-amber-200 flex items-center gap-0.5">
+                <i data-lucide="copy" class="w-3 h-3"></i> 複製
+              </button>
+            </div>
             <input id="f_mobile" type="tel" class="w-full border border-amber-400/35 bg-slate-950/70 text-white rounded-lg px-3 py-2 focus:border-amber-300 outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-amber-200 mb-1">公司電話 / 分機</label>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-amber-200">公司電話 / 分機</label>
+              <button type="button" onclick="copyFieldValue('f_phone', '公司電話')" class="text-[11px] text-amber-300 hover:text-amber-200 flex items-center gap-0.5">
+                <i data-lucide="copy" class="w-3 h-3"></i> 複製
+              </button>
+            </div>
             <input id="f_phone" type="text" class="w-full border border-amber-400/35 bg-slate-950/70 text-white rounded-lg px-3 py-2 focus:border-amber-300 outline-none" />
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-amber-200 mb-1">Email</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-semibold text-amber-200">Email</label>
+            <button type="button" onclick="copyFieldValue('f_email', 'Email')" class="text-[11px] text-amber-300 hover:text-amber-200 flex items-center gap-0.5">
+              <i data-lucide="copy" class="w-3 h-3"></i> 複製
+            </button>
+          </div>
           <input id="f_email" type="email" class="w-full border border-amber-400/35 bg-slate-950/70 text-white rounded-lg px-3 py-2 focus:border-amber-300 outline-none" />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-amber-200 mb-1">公司地址</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-semibold text-amber-200">公司地址</label>
+            <button type="button" onclick="copyFieldValue('f_address', '公司地址')" class="text-[11px] text-amber-300 hover:text-amber-200 flex items-center gap-0.5">
+              <i data-lucide="copy" class="w-3 h-3"></i> 複製
+            </button>
+          </div>
           <input id="f_address" type="text" class="w-full border border-amber-400/35 bg-slate-950/70 text-white rounded-lg px-3 py-2 focus:border-amber-300 outline-none" />
         </div>
 
         <div class="pt-2 border-t border-amber-400/20">
-          <label class="block text-xs font-bold text-amber-300 mb-1">📍 認識場合</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-bold text-amber-300">📍 認識場合</label>
+            <button type="button" onclick="copyFieldValue('f_occasion', '認識場合')" class="text-[11px] text-amber-300 hover:text-amber-200 flex items-center gap-0.5">
+              <i data-lucide="copy" class="w-3 h-3"></i> 複製
+            </button>
+          </div>
           <input id="f_occasion" type="text" class="w-full border border-amber-400/40 bg-slate-900 text-white rounded-lg px-3 py-2 focus:border-amber-300 outline-none" />
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-amber-300 mb-1">🏷️ 自訂標籤</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-bold text-amber-300">🏷️ 自訂標籤</label>
+            <button type="button" onclick="copyFieldValue('f_tags', '自訂標籤')" class="text-[11px] text-amber-300 hover:text-amber-200 flex items-center gap-0.5">
+              <i data-lucide="copy" class="w-3 h-3"></i> 複製
+            </button>
+          </div>
           <input id="f_tags" type="text" class="w-full border border-amber-400/40 bg-slate-900 text-white rounded-lg px-3 py-2 focus:border-amber-300 outline-none" />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-amber-200 mb-1">📝 備註細節</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-semibold text-amber-200">📝 備註細節</label>
+            <button type="button" onclick="copyFieldValue('f_notes', '備註細節')" class="text-[11px] text-amber-300 hover:text-amber-200 flex items-center gap-0.5">
+              <i data-lucide="copy" class="w-3 h-3"></i> 複製
+            </button>
+          </div>
           <textarea id="f_notes" rows="2" class="w-full border border-amber-400/35 bg-slate-950/70 text-white rounded-lg px-3 py-2 focus:border-amber-300 outline-none"></textarea>
         </div>
       </div>
 
-      <div class="px-5 py-3.5 border-t border-amber-400/35 flex flex-wrap gap-2">
-        <button onclick="regenerateCurrentFormAvatar()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-400/40 font-semibold text-xs">
-          重抽頭像
-        </button>
+      <div class="px-5 py-3.5 border-t border-amber-400/35 flex gap-2">
         <button id="deleteCardBtn" onclick="deleteCurrentContactFromModal()" class="hidden px-4 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-bold text-sm">
           刪除聯絡人
         </button>
@@ -423,10 +481,14 @@
     </div>
   </div>
 
+  <!-- 複製成功提示 -->
+  <div id="toastBanner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 ff-panel px-4 py-2 rounded-full text-xs font-bold text-amber-200 shadow-xl">
+    已複製
+  </div>
+
   <script>
     const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycby1X7EI9kopz4C44Z4FTPciOWrAHXLgTgyDJPysDKa0kiHdPe3jVQA0BG-z8yoOfN8N/exec";
     const DEFAULT_GEMINI_KEY = "";
-    const AVATAR_CACHE_STORAGE_KEY = "ff_card_avatar_cache_v1";
 
     let allCards = [];
     let selectedTag = "";
@@ -435,146 +497,46 @@
     let cachedWorkingModel = "";
     let currentPendingThumbDataUrl = "";
     let batchRawImages = [];
-    let avatarCache = {};
+    let toastTimer = null;
 
-    function loadAvatarCache() {
+    function showToast(msg) {
+      const el = document.getElementById("toastBanner");
+      el.innerText = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add("hidden");
+      }, 1500);
+    }
+
+    async function copyTextToClipboard(text, label = "內容") {
+      const val = String(text || "").trim();
+      if (!val) {
+        showToast(`沒有可複製的${label}`);
+        return;
+      }
       try {
-        avatarCache = JSON.parse(localStorage.getItem(AVATAR_CACHE_STORAGE_KEY) || "{}");
-      } catch (e) {
-        avatarCache = {};
-      }
-    }
-
-    function saveAvatarCache() {
-      try {
-        localStorage.setItem(AVATAR_CACHE_STORAGE_KEY, JSON.stringify(avatarCache));
-      } catch (e) {}
-    }
-
-    // ==================== 做法 1：只用「公司＋職位」生成一次並快取（不重複呼叫） ====================
-    function buildRoleCompanyCacheKey(card, salt = "") {
-      const company = String(card.company || "").trim();
-      const title = String(card.title || "").trim();
-      return `role_avatar::${company}::${title}${salt ? "::" + salt : ""}`;
-    }
-
-    function hashNumber(str) {
-      let h = 2166136261;
-      const s = String(str || "adventurer");
-      for (let i = 0; i < s.length; i++) {
-        h ^= s.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-      }
-      return Math.abs(h);
-    }
-
-    function createStyledAvatarFromRole(company, title, salt = "") {
-      const key = `${company || "Guild"}|${title || "Adventurer"}|${salt}`;
-      const n = hashNumber(key);
-      const palettes = [
-        { bg: "#172554", accent: "#38bdf8", trim: "#fde68a", icon: "⚔️" },
-        { bg: "#2e1065", accent: "#c084fc", trim: "#f9a8d4", icon: "🔮" },
-        { bg: "#064e3b", accent: "#34d399", trim: "#fde047", icon: "🏹" },
-        { bg: "#451a03", accent: "#fb923c", trim: "#fef08a", icon: "🛡️" },
-        { bg: "#083344", accent: "#22d3ee", trim: "#a5f3fc", icon: "✨" }
-      ];
-      const p = palettes[n % palettes.length];
-      const badgeText = (title || company || "FF").trim().slice(0, 2);
-
-      const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
-          <rect width="96" height="96" rx="14" fill="${p.bg}"/>
-          <rect x="6" y="6" width="84" height="84" rx="10" fill="none" stroke="${p.trim}" stroke-width="2" stroke-opacity="0.75"/>
-          <circle cx="48" cy="36" r="16" fill="${p.accent}" fill-opacity="0.25" stroke="${p.accent}" stroke-width="2"/>
-          <text x="48" y="42" font-size="18" text-anchor="middle">${p.icon}</text>
-          <rect x="14" y="60" width="68" height="22" rx="6" fill="#090d16" stroke="${p.trim}" stroke-width="1.2" stroke-opacity="0.6"/>
-          <text x="48" y="75" font-size="11" font-family="sans-serif" font-weight="bold" fill="${p.trim}" text-anchor="middle">${badgeText}</text>
-        </svg>
-      `.trim();
-
-      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-    }
-
-    async function tryGenerateAvatarViaGemini(company, title) {
-      const apiKey = getGeminiKey();
-      if (!apiKey) return null;
-
-      const roleDesc = [company && `公司：${company}`, title && `職位：${title}`].filter(Boolean).join("，") || "奇幻冒險者";
-      const prompt = `Final Fantasy RPG character portrait icon, fantasy guild style, clean centered bust portrait, no text, based only on: ${roleDesc}`;
-
-      const imageModels = ["imagen-3.0-generate-002", "gemini-2.5-flash-image"];
-      for (const model of imageModels) {
-        try {
-          if (model.startsWith("imagen-")) {
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:predict?key=${apiKey}`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                instances: [{ prompt }],
-                parameters: { sampleCount: 1, aspectRatio: "1:1" }
-              })
-            });
-            const data = await res.json();
-            const b64 = data.predictions?.[0]?.bytesBase64Encoded;
-            if (b64) return `data:image/png;base64,${b64}`;
-          } else {
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }],
-                generationConfig: { responseModalities: ["IMAGE"] }
-              })
-            });
-            const data = await res.json();
-            const inline = data.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data)?.inlineData;
-            if (inline?.data) {
-              return `data:${inline.mimeType || "image/png"};base64,${inline.data}`;
-            }
-          }
-        } catch (e) {}
-      }
-      return null;
-    }
-
-    async function ensureCardAvatarCached(card, forceNew = false) {
-      const cacheKey = buildRoleCompanyCacheKey(card, forceNew ? String(Date.now()) : "");
-      const baseKey = buildRoleCompanyCacheKey(card);
-
-      if (!forceNew && avatarCache[baseKey]) {
-        return avatarCache[baseKey];
-      }
-
-      const aiImg = await tryGenerateAvatarViaGemini(card.company, card.title);
-      const finalAvatar = aiImg || createStyledAvatarFromRole(card.company, card.title, forceNew ? String(Date.now()) : "");
-
-      avatarCache[baseKey] = finalAvatar;
-      if (forceNew) avatarCache[cacheKey] = finalAvatar;
-      saveAvatarCache();
-      return finalAvatar;
-    }
-
-    async function hydrateAvatarsForCards(cards) {
-      let changed = false;
-      for (const c of cards) {
-        const key = buildRoleCompanyCacheKey(c);
-        if (!avatarCache[key]) {
-          await ensureCardAvatarCached(c, false);
-          changed = true;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(val);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = val;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
         }
+        showToast(`已複製${label}：${val}`);
+      } catch (err) {
+        showToast(`複製${label}失敗`);
       }
-      if (changed) renderCards();
     }
 
-    async function regenerateCurrentFormAvatar() {
-      const company = document.getElementById("f_company").value.trim();
-      const title = document.getElementById("f_title").value.trim();
-      const newUrl = await ensureCardAvatarCached({ company, title }, true);
-      const baseKey = buildRoleCompanyCacheKey({ company, title });
-      avatarCache[baseKey] = newUrl;
-      saveAvatarCache();
-      renderCards();
-      alert("已依目前填寫的公司與職位重新產生並快取頭像！");
+    function copyFieldValue(inputId, label) {
+      const el = document.getElementById(inputId);
+      copyTextToClipboard(el ? el.value : "", label);
     }
 
     function getGasUrl() {
@@ -586,7 +548,6 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
-      loadAvatarCache();
       lucide.createIcons();
       if (!localStorage.getItem("gasUrl")) localStorage.setItem("gasUrl", DEFAULT_GAS_URL);
       if (!localStorage.getItem("geminiKey") && DEFAULT_GEMINI_KEY) {
@@ -711,7 +672,6 @@
           statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-500/40 font-medium";
           renderTagFilters();
           renderCards();
-          hydrateAvatarsForCards(allCards);
         } else {
           throw new Error(json.message);
         }
@@ -721,7 +681,7 @@
       }
     }
 
-    async function saveCard() {
+    function saveCard() {
       const name = document.getElementById("f_name").value.trim();
       if (!name) return alert("請至少填寫「姓名」！");
 
@@ -733,6 +693,7 @@
         name,
         title: document.getElementById("f_title").value.trim(),
         company: document.getElementById("f_company").value.trim(),
+        taxId: document.getElementById("f_taxId").value.trim(),
         department: document.getElementById("f_department").value.trim(),
         mobile: document.getElementById("f_mobile").value.trim(),
         phone: document.getElementById("f_phone").value.trim(),
@@ -754,7 +715,6 @@
       closeModal("editModal");
       renderTagFilters();
       renderCards();
-      hydrateAvatarsForCards([cardData]);
 
       const statusEl = document.getElementById("syncStatus");
       statusEl.innerText = "背景寫入中...";
@@ -967,6 +927,7 @@
   {
     "name": "姓名",
     "company": "公司名稱",
+    "taxId": "統一編號(若有名片上寫統編或8碼數字請填入)",
     "department": "部門",
     "title": "職稱",
     "mobile": "手機號碼",
@@ -1010,6 +971,7 @@
               id: "card_" + (Date.now() + i * 100 + j) + "_" + Math.floor(Math.random() * 1000),
               name: c.name || "未辨識姓名",
               company: c.company || "",
+              taxId: c.taxId || "",
               department: c.department || "",
               title: c.title || "",
               mobile: c.mobile || "",
@@ -1034,7 +996,6 @@
         closeModal("batchCaptureModal");
         renderTagFilters();
         renderCards();
-        hydrateAvatarsForCards(cardsReadyToSave);
 
         const statusEl = document.getElementById("syncStatus");
         statusEl.innerText = "背景入庫中...";
@@ -1106,7 +1067,7 @@
       try {
         const base64Content = base64DataUrl.split(",")[1];
         const prompt = `你是一個精準的名片 OCR 辨識助手。請辨識圖片中的名片文字，嚴格只回傳純 JSON 物件（不要 markdown 符號），欄位如下：
-{"name":"姓名","company":"公司名稱","department":"部門","title":"職稱","mobile":"手機號碼","phone":"公司電話(若有分機請寫成 電話#分機)","email":"Email","address":"公司地址","tags":"根據產業自動推薦1個#開頭標籤，例如 #科技業"}
+{"name":"姓名","company":"公司名稱","taxId":"統一編號","department":"部門","title":"職稱","mobile":"手機號碼","phone":"公司電話(若有分機請寫成 電話#分機)","email":"Email","address":"公司地址","tags":"根據產業自動推薦1個#開頭標籤，例如 #科技業"}
 若某欄位沒有資訊請填 ""。`;
 
         const rawText = await callGeminiAPI(apiKey, [
@@ -1154,6 +1115,7 @@
       document.getElementById("f_name").value = c.name || "";
       document.getElementById("f_title").value = c.title || "";
       document.getElementById("f_company").value = c.company || "";
+      document.getElementById("f_taxId").value = c.taxId || "";
       document.getElementById("f_department").value = c.department || "";
       document.getElementById("f_mobile").value = c.mobile || "";
       document.getElementById("f_phone").value = c.phone || "";
@@ -1199,7 +1161,7 @@
         const matchTag = !selectedTag || (c.tags && c.tags.includes(selectedTag));
         if (!matchTag) return false;
         if (!q) return true;
-        const searchable = [c.name, c.company, c.department, c.title, c.mobile, c.phone, c.email, c.address, c.occasion, c.tags, c.notes]
+        const searchable = [c.name, c.company, c.taxId, c.department, c.title, c.mobile, c.phone, c.email, c.address, c.occasion, c.tags, c.notes]
           .join(" ").toLowerCase();
         return searchable.includes(q);
       });
@@ -1214,46 +1176,62 @@
 
       grid.innerHTML = filtered.map((c, idx) => {
         const phoneDisplay = [c.mobile, c.phone].filter(Boolean).join(" / ");
-        const primaryDial = (c.mobile || c.phone || "").split("#")[0].trim();
+        const copyPhoneVal = (c.mobile || c.phone || "").trim();
+        const primaryDial = copyPhoneVal.split("#")[0].trim();
         const hasValidImage = !!(c.imageUrl && c.imageUrl.startsWith("data:image"));
-        const cacheKey = buildRoleCompanyCacheKey(c);
-        const avatarSrc = avatarCache[cacheKey] || createStyledAvatarFromRole(c.company, c.title);
 
         return `
         <div class="ff-card rounded-2xl p-4 transition flex flex-col justify-between">
-          <div class="flex items-start gap-3">
-            <img src="${avatarSrc}" alt="${c.name || '角色頭像'}" class="ff-avatar-frame w-16 h-16 rounded-xl shrink-0 object-cover" />
-
-            <div class="flex-1 min-w-0">
-              <div class="flex justify-between items-start gap-1.5">
-                <div class="flex items-baseline gap-2 flex-wrap min-w-0">
-                  <h2 class="font-bold text-base ff-gold-text truncate">${c.name || '未命名'}</h2>
-                  ${c.title ? `<span class="text-xs font-semibold text-sky-300 truncate">${c.title}</span>` : ''}
-                </div>
-                <div class="flex items-center gap-0.5 shrink-0">
-                  <button onclick="openEditByIndex(${idx})" title="編輯聯絡人" class="p-1.5 text-amber-200/70 hover:text-amber-300 rounded-lg">
-                    <i data-lucide="edit-3" class="w-4 h-4"></i>
-                  </button>
-                  <button onclick="deleteByIndex(${idx})" title="刪除整個聯絡人" class="p-1.5 text-rose-300/75 hover:text-rose-400 rounded-lg">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                  </button>
+          <div>
+            <div class="flex justify-between items-start gap-2">
+              <div class="min-w-0 flex-1">
+                ${c.company ? `<h2 class="font-bold text-lg ff-gold-text leading-snug break-words">${c.company}</h2>` : `<h2 class="font-bold text-lg ff-gold-text leading-snug">未填寫公司</h2>`}
+                <div class="flex items-center gap-2 flex-wrap mt-1">
+                  <span class="font-bold text-sm text-white">${c.name || '未命名'}</span>
+                  ${c.title ? `<span class="text-xs font-semibold text-sky-300">${c.title}</span>` : ''}
+                  ${c.taxId ? `<span class="text-[11px] font-mono text-amber-200/80 bg-slate-950/60 px-1.5 py-0.5 rounded border border-amber-400/25">統編 ${c.taxId}</span>` : ''}
                 </div>
               </div>
 
-              ${c.company ? `<p class="text-xs font-medium text-amber-100/90 mt-0.5 truncate">${c.company}</p>` : ''}
+              <div class="flex items-center gap-0.5 shrink-0">
+                <button onclick="openEditByIndex(${idx})" title="編輯聯絡人" class="p-1.5 text-amber-200/75 hover:text-amber-300 rounded-lg">
+                  <i data-lucide="edit-3" class="w-4 h-4"></i>
+                </button>
+                <button onclick="deleteByIndex(${idx})" title="刪除整個聯絡人" class="p-1.5 text-rose-300/75 hover:text-rose-400 rounded-lg">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
 
-              <div class="mt-2 space-y-1 text-xs text-slate-200">
-                ${phoneDisplay ? `
-                  <div class="flex items-center gap-1.5">
+            <div class="mt-2.5 space-y-1.5 text-xs text-slate-200">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-slate-300">人名：<strong class="text-white">${c.name || '未命名'}</strong></span>
+                <button type="button" onclick="copyByIndex(${idx}, 'name')" class="px-2 py-0.5 rounded bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 border border-amber-400/30 flex items-center gap-1 shrink-0">
+                  <i data-lucide="copy" class="w-3 h-3"></i> 複製人名
+                </button>
+              </div>
+
+              ${phoneDisplay ? `
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
                     <i data-lucide="phone" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-                    <span class="font-mono text-emerald-200">${phoneDisplay}</span>
-                  </div>` : ''}
-                ${c.email ? `
-                  <div class="flex items-center gap-1.5 truncate">
+                    <span class="font-mono text-emerald-200 truncate">${phoneDisplay}</span>
+                  </div>
+                  <button type="button" onclick="copyByIndex(${idx}, 'phone')" class="px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/30 flex items-center gap-1 shrink-0">
+                    <i data-lucide="copy" class="w-3 h-3"></i> 複製電話
+                  </button>
+                </div>` : ''}
+
+              ${c.email ? `
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
                     <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i>
                     <span class="truncate text-sky-200">${c.email}</span>
-                  </div>` : ''}
-              </div>
+                  </div>
+                  <button type="button" onclick="copyByIndex(${idx}, 'email')" class="px-2 py-0.5 rounded bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-400/30 flex items-center gap-1 shrink-0">
+                    <i data-lucide="copy" class="w-3 h-3"></i> 複製 Email
+                  </button>
+                </div>` : ''}
             </div>
           </div>
 
@@ -1271,6 +1249,14 @@
       }).join("");
       window._currentFilteredList = filtered;
       lucide.createIcons();
+    }
+
+    function copyByIndex(idx, type) {
+      const c = window._currentFilteredList[idx];
+      if (!c) return;
+      if (type === "name") copyTextToClipboard(c.name, "人名");
+      else if (type === "phone") copyTextToClipboard(c.mobile || c.phone, "電話");
+      else if (type === "email") copyTextToClipboard(c.email, "Email");
     }
 
     function openEditByIndex(idx) {
@@ -1298,6 +1284,7 @@
         parsedExcelRows = rawRows.map(r => ({
           name: r["姓名"] || r["聯絡人"] || r["Name"] || r["name"] || "",
           company: r["公司"] || r["公司名稱"] || r["Company"] || r["company"] || "",
+          taxId: String(r["統一編號"] || r["統編"] || r["TaxId"] || r["taxId"] || ""),
           department: r["部門"] || r["Department"] || r["department"] || "",
           title: r["職稱"] || r["職位"] || r["Title"] || r["title"] || "",
           mobile: String(r["手機"] || r["行動電話"] || r["Mobile"] || r["mobile"] || ""),
@@ -1338,7 +1325,7 @@
     function exportExcel() {
       if (allCards.length === 0) return alert("目前沒有資料可匯出");
       const exportData = allCards.map(c => ({
-        "姓名": c.name, "公司名稱": c.company, "部門": c.department, "職稱": c.title,
+        "姓名": c.name, "公司名稱": c.company, "統一編號": c.taxId, "部門": c.department, "職稱": c.title,
         "手機": c.mobile, "公司電話": c.phone, "Email": c.email, "公司地址": c.address,
         "認識場合": c.occasion, "標籤": c.tags, "備註": c.notes, "建立時間": c.createdAt
       }));
@@ -1369,7 +1356,7 @@
       resultBox.innerText = "AI 正在分析你的名片資料庫，請稍候...";
 
       const compactCards = allCards.map(c => ({
-        姓名: c.name, 公司: c.company, 部門: c.department, 職稱: c.title,
+        姓名: c.name, 公司: c.company, 統一編號: c.taxId, 部門: c.department, 職稱: c.title,
         手機: c.mobile, 電話分機: c.phone, Email: c.email, 認識場合: c.occasion, 標籤: c.tags, 備註: c.notes
       }));
 
