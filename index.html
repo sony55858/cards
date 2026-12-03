@@ -1,249 +1,1171 @@
-// ==========================================
-// 名片管理 App - 極速直存與秒刪版 Google Sheets API (v4.1)
-// ==========================================
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI 智慧名片庫</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 pb-24">
 
-const SHEET_NAME = 'Cards';
+  <!-- 頂部導航列 -->
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 shadow-sm">
+    <div class="max-w-4xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <div class="bg-indigo-600 text-white p-1.5 rounded-lg">
+          <i data-lucide="contact-2" class="w-5 h-5"></i>
+        </div>
+        <h1 class="font-bold text-lg text-slate-900">AI 智慧名片庫</h1>
+        <span id="syncStatus" class="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 font-medium">準備就緒</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="fetchCards()" title="重新同步" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg">
+          <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+        </button>
+        <button onclick="openModal('settingsModal')" title="API 設定" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg relative">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+          <span id="keyAlertDot" class="hidden absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-rose-500 rounded-full animate-pulse"></span>
+        </button>
+      </div>
+    </div>
 
-const HEADERS = [
-  'id',           // 0
-  'name',         // 1
-  'company',      // 2
-  'department',   // 3
-  'title',        // 4
-  'mobile',       // 5
-  'phone',        // 6
-  'email',        // 7
-  'address',      // 8
-  'occasion',     // 9
-  'tags',         // 10
-  'notes',        // 11
-  'imageUrl',     // 12: 直接儲存輕量化名片縮圖 DataURL
-  'createdAt',    // 13
-  'updatedAt'     // 14
-];
+    <!-- 多維度模糊搜尋框 -->
+    <div class="max-w-4xl mx-auto mt-3">
+      <div class="relative">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+        <input type="text" id="searchInput" oninput="renderCards()"
+          placeholder="搜尋姓名、公司、職稱、電話、分機、Email、場合或標籤..."
+          class="w-full pl-10 pr-9 py-2 bg-slate-100 border border-transparent focus:bg-white focus:border-indigo-500 rounded-xl text-sm outline-none transition" />
+        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
+          <i data-lucide="x-circle" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="tagFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar mt-2.5 pb-0.5"></div>
+    </div>
+  </header>
 
-function getOrCreateSheet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName(SHEET_NAME);
-  if (!sheet) {
-    sheet = ss.insertSheet(SHEET_NAME);
-    const defaultSheet = ss.getSheetByName('工作表1') || ss.getSheetByName('Sheet1');
-    if (defaultSheet && ss.getSheets().length > 1) ss.deleteSheet(defaultSheet);
-  }
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(HEADERS);
-    sheet.setFrozenRows(1);
-    sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight('bold').setBackground('#f3f4f6');
-  } else {
-    const existingHeaders = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-    if (existingHeaders.indexOf('imageUrl') === -1) {
-      sheet.insertColumnAfter(12);
-      sheet.getRange(1, 13).setValue('imageUrl').setFontWeight('bold').setBackground('#f3f4f6');
+  <!-- 主內容區 -->
+  <main class="max-w-4xl mx-auto px-4 pt-4">
+    <div class="flex justify-between items-center mb-3 text-xs text-slate-500">
+      <span id="cardCountText">載入中...</span>
+      <button onclick="exportExcel()" class="flex items-center gap-1 text-indigo-600 hover:underline font-medium">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i> 匯出 Excel
+      </button>
+    </div>
+    <div id="cardGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+  </main>
+
+  <!-- 底部固定功能列 -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-2 shadow-lg">
+    <div class="max-w-4xl mx-auto grid grid-cols-4 gap-1 text-center">
+      <label class="flex flex-col items-center justify-center py-1 text-indigo-600 cursor-pointer hover:bg-indigo-50 rounded-xl">
+        <i data-lucide="camera" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px] font-semibold">單張拍照</span>
+        <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleSingleImageSelect(event)" />
+      </label>
+
+      <button onclick="openBatchCaptureModal()" class="flex flex-col items-center justify-center py-1 text-violet-600 hover:bg-violet-50 rounded-xl">
+        <i data-lucide="layers" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px] font-semibold">多張直接入庫</span>
+      </button>
+
+      <button onclick="openModal('excelModal')" class="flex flex-col items-center justify-center py-1 text-slate-600 hover:bg-slate-100 rounded-xl">
+        <i data-lucide="file-spreadsheet" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px] font-medium">Excel 匯入</span>
+      </button>
+
+      <button onclick="openModal('aiModal')" class="flex flex-col items-center justify-center py-1 text-amber-600 hover:bg-amber-50 rounded-xl">
+        <i data-lucide="sparkles" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px] font-semibold">AI 分析</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== 彈窗 A：多張連拍 / 合照直接入庫 ==================== -->
+  <div id="batchCaptureModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-end md:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-2xl md:rounded-2xl max-h-[90vh] flex flex-col shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex justify-between items-center bg-violet-50/70 rounded-t-2xl">
+        <div class="flex items-center gap-2">
+          <i data-lucide="layers" class="w-5 h-5 text-violet-600"></i>
+          <h3 class="font-bold text-base text-slate-900">多張名片辨識（自動裁切＋直接入庫）</h3>
+        </div>
+        <button onclick="closeModal('batchCaptureModal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="p-4 overflow-y-auto flex-1 space-y-4 text-sm">
+        <p class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-2.5 rounded-lg">
+          ⚡ 支援<b>連續拍多張</b>、<b>相簿多選</b>，或將 <b>3～4 張名片並排拍在同一張照片裡</b>。AI 會自動把每張名片獨立裁切存檔，並<b>直接寫入資料庫</b>。
+        </p>
+
+        <div class="bg-indigo-50/50 border border-indigo-100 p-3 rounded-xl space-y-2.5">
+          <div class="text-xs font-bold text-indigo-800">✨ 批量套用共用欄位（選填）</div>
+          <input id="batch_occasion" type="text" placeholder="共同認識場合（例如：2026 台北電腦展）"
+            class="w-full border border-indigo-200 bg-white rounded-lg px-3 py-1.5 text-xs outline-none focus:border-indigo-500" />
+          <input id="batch_tags" type="text" placeholder="共同標籤（例如：#潛在客戶, #展會認識）"
+            class="w-full border border-indigo-200 bg-white rounded-lg px-3 py-1.5 text-xs outline-none focus:border-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <label class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-xs cursor-pointer shadow-sm">
+            <i data-lucide="camera" class="w-4 h-4"></i>
+            <span>拍一張加入清單</span>
+            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="addBatchImages(event)" />
+          </label>
+
+          <label class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-violet-100 hover:bg-violet-200 text-violet-800 font-bold text-xs cursor-pointer">
+            <i data-lucide="images" class="w-4 h-4"></i>
+            <span>相簿多選照片</span>
+            <input type="file" accept="image/*" multiple class="hidden" onchange="addBatchImages(event)" />
+          </label>
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-2">
+            <span id="batchQueueCount" class="text-xs font-bold text-slate-700">待處理照片：0 張</span>
+            <button onclick="clearBatchImages()" class="text-xs text-rose-500 hover:underline">清空全部</button>
+          </div>
+          <div id="batchThumbGrid" class="grid grid-cols-3 gap-2 min-h-[90px] bg-slate-50 border border-dashed border-slate-300 rounded-xl p-2.5">
+            <div class="col-span-full flex items-center justify-center text-xs text-slate-400">
+              尚未加入照片，請點擊上方按鈕拍照或多選照片
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200">
+        <button id="startBatchAiBtn" onclick="processBatchAndSaveDirectly()" disabled
+          class="w-full py-3 rounded-xl bg-violet-600 disabled:bg-slate-300 text-white font-bold text-sm flex items-center justify-center gap-2">
+          <i data-lucide="zap" class="w-4 h-4"></i>
+          <span>開始 AI 辨識並直接全部入庫</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 1：單張圖片裁切 ==================== -->
+  <div id="cropModal" class="hidden fixed inset-0 z-50 bg-black/85 flex flex-col justify-between p-4">
+    <div class="flex justify-between items-center text-white">
+      <h3 class="font-bold">框選名片範圍（將同時保存為原始圖檔）</h3>
+      <button onclick="closeModal('cropModal')" class="p-1"><i data-lucide="x" class="w-6 h-6"></i></button>
+    </div>
+    <div class="flex-1 my-4 flex items-center justify-center overflow-hidden bg-black rounded-xl">
+      <img id="cropImage" class="max-h-[65vh] max-w-full" />
+    </div>
+    <div class="flex gap-3">
+      <button onclick="skipCropAndRecognize()" class="flex-1 py-3 rounded-xl bg-slate-700 text-white font-medium text-sm">
+        直接辨識原圖
+      </button>
+      <button onclick="confirmCropAndRecognize()" class="flex-1 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm flex items-center justify-center gap-1.5">
+        <i data-lucide="scan-line" class="w-4 h-4"></i> 裁切並 AI 辨識
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 2：單張確認與編輯表單 ==================== -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end md:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-2xl md:rounded-2xl max-h-[92vh] flex flex-col shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex justify-between items-center">
+        <h3 id="editModalTitle" class="font-bold text-base text-slate-900">確認名片資訊</h3>
+        <button onclick="closeModal('editModal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-3.5 text-sm">
+        <div id="previewImgBox" class="hidden bg-slate-100 rounded-xl p-2 text-center">
+          <img id="cardPreviewImg" class="max-h-40 mx-auto rounded-lg shadow-sm cursor-pointer" onclick="openOriginalPhotoModal(this.src)" />
+          <p class="text-[11px] text-slate-500 mt-1">名片原始照片（點擊可放大查看）</p>
+        </div>
+
+        <input type="hidden" id="f_id" />
+        <input type="hidden" id="f_imageUrl" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">姓名 *</label>
+            <input id="f_name" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">職稱</label>
+            <input id="f_title" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-indigo-500 outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">公司名稱</label>
+            <input id="f_company" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">部門</label>
+            <input id="f_department" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-indigo-500 outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">手機號碼</label>
+            <input id="f_mobile" type="tel" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">公司電話 / 分機</label>
+            <input id="f_phone" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-indigo-500 outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Email</label>
+          <input id="f_email" type="email" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-indigo-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">公司地址</label>
+          <input id="f_address" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-indigo-500 outline-none" />
+        </div>
+
+        <div class="pt-2 border-t border-slate-100">
+          <label class="block text-xs font-bold text-indigo-700 mb-1">📍 認識場合</label>
+          <input id="f_occasion" type="text" class="w-full border border-indigo-200 bg-indigo-50/40 rounded-lg px-3 py-2 focus:border-indigo-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-indigo-700 mb-1">🏷️ 自訂標籤</label>
+          <input id="f_tags" type="text" class="w-full border border-indigo-200 bg-indigo-50/40 rounded-lg px-3 py-2 focus:border-indigo-500 outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">📝 備註細節</label>
+          <textarea id="f_notes" rows="2" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-indigo-500 outline-none"></textarea>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 flex gap-2">
+        <button id="deleteCardBtn" onclick="deleteCurrentContactFromModal()" class="hidden px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm">
+          刪除聯絡人
+        </button>
+        <button onclick="saveCard()" id="saveCardBtn" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">
+          確認並儲存
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗：原始名片照片檢視器 ==================== -->
+  <div id="photoViewerModal" onclick="closeModal('photoViewerModal')" class="hidden fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4">
+    <div class="w-full max-w-2xl flex justify-between items-center text-white mb-3">
+      <span id="photoViewerTitle" class="font-bold text-sm">原始名片照片</span>
+      <button onclick="closeModal('photoViewerModal')" class="p-1.5 bg-white/10 rounded-full"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <img id="photoViewerImg" onclick="event.stopPropagation()" class="max-h-[80vh] max-w-full rounded-xl shadow-2xl border border-white/20" />
+    <p class="text-xs text-slate-400 mt-3">點擊任意空白處關閉預覽</p>
+  </div>
+
+  <!-- ==================== 彈窗 3：Excel 批量匯入 ==================== -->
+  <div id="excelModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-base">Excel / CSV 批量匯入</h3>
+        <button onclick="closeModal('excelModal')" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-indigo-400 transition">
+        <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event)" class="hidden" />
+        <label for="excelFileInput" class="cursor-pointer flex flex-col items-center">
+          <i data-lucide="upload-cloud" class="w-8 h-8 text-indigo-500 mb-2"></i>
+          <span class="text-sm font-semibold text-slate-700">點擊選擇 Excel 檔案</span>
+        </label>
+      </div>
+      <div class="flex items-center justify-between text-xs bg-slate-50 p-3 rounded-lg">
+        <span class="font-medium text-slate-700">重複電話/Email 處理方式：</span>
+        <select id="dupStrategy" class="border border-slate-300 rounded px-2 py-1 bg-white">
+          <option value="skip">略過不匯入</option>
+          <option value="overwrite">覆蓋更新舊資料</option>
+        </select>
+      </div>
+      <div id="excelPreviewStatus" class="hidden text-xs text-indigo-700 bg-indigo-50 p-3 rounded-lg font-medium"></div>
+      <button id="confirmExcelBtn" onclick="submitExcelImport()" disabled
+        class="w-full py-2.5 rounded-xl bg-indigo-600 disabled:bg-slate-300 text-white font-bold text-sm">
+        開始批量匯入
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 4：AI 人脈智慧分析 ==================== -->
+  <div id="aiModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end md:items-center justify-center">
+    <div class="bg-white w-full max-w-2xl rounded-t-2xl md:rounded-2xl max-h-[88vh] flex flex-col shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex justify-between items-center bg-amber-50/60 rounded-t-2xl">
+        <div class="flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-5 h-5 text-amber-500"></i>
+          <h3 class="font-bold text-base text-slate-900">AI 人脈情報與數據分析</h3>
+        </div>
+        <button onclick="closeModal('aiModal')" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="p-4 overflow-y-auto flex-1 space-y-3 text-sm">
+        <div class="flex flex-wrap gap-1.5">
+          <button onclick="runAiAnalysis('請統計我目前所有名片的產業分布、職級結構與標籤比例，給出人脈經營建議。')"
+            class="text-xs bg-amber-100/80 hover:bg-amber-200 text-amber-900 px-2.5 py-1.5 rounded-lg font-medium">
+            📊 人脈結構總體分析
+          </button>
+          <button onclick="runAiAnalysis('請幫我找出所有「採購、經理、總監、副總、執行長」等決策層名單，並依公司整理。')"
+            class="text-xs bg-amber-100/80 hover:bg-amber-200 text-amber-900 px-2.5 py-1.5 rounded-lg font-medium">
+            🎯 篩選高階決策者
+          </button>
+          <button onclick="runAiAnalysis('根據我的名片備註與認識場合，列出最應該優先跟進的 5 位對象，並各自擬一段簡短的問候訊息。')"
+            class="text-xs bg-amber-100/80 hover:bg-amber-200 text-amber-900 px-2.5 py-1.5 rounded-lg font-medium">
+            ✉️ 優先跟進與破冰建議
+          </button>
+        </div>
+
+        <div class="flex gap-2">
+          <input id="aiPromptInput" type="text" placeholder="輸入問題，例如：找出在電腦展認識的科技業聯絡人..."
+            class="flex-1 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:border-amber-500 outline-none" />
+          <button onclick="runAiAnalysis()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-sm">
+            分析
+          </button>
+        </div>
+
+        <div id="aiResultBox" class="bg-slate-50 border border-slate-200 rounded-xl p-4 min-h-[180px] whitespace-pre-wrap text-slate-700 leading-relaxed">
+          點擊上方快捷分析按鈕，或輸入任何問題，AI 將即時分析你名片庫中的所有資料。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 5：API 與資料庫設定 ==================== -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4 text-sm">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-base">系統連線設定</h3>
+        <button onclick="closeModal('settingsModal')" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Google Apps Script 資料庫網址</label>
+        <input id="cfg_gasUrl" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono bg-slate-50" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Gemini API Key（僅儲存於你的瀏覽器本機）</label>
+        <div class="flex gap-1.5">
+          <input id="cfg_geminiKey" type="password" placeholder="貼上 AIzaSy 開頭的金鑰..."
+            class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono" />
+          <button onclick="testGeminiKey()" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 whitespace-nowrap">
+            測試金鑰
+          </button>
+        </div>
+        <p id="keyTestResult" class="text-[11px] text-slate-500 mt-1">在同一個手機瀏覽器儲存一次即可永久記住。</p>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="openManualAdd()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold">
+          手動新增名片
+        </button>
+        <button onclick="saveSettings()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold">
+          儲存設定
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全螢幕載入遮罩 -->
+  <div id="loadingOverlay" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-center justify-center">
+    <div class="bg-white px-6 py-4 rounded-2xl shadow-xl flex items-center gap-3">
+      <div class="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+      <span id="loadingText" class="text-sm font-semibold text-slate-700">處理中...</span>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycby1X7EI9kopz4C44Z4FTPciOWrAHXLgTgyDJPysDKa0kiHdPe3jVQA0BG-z8yoOfN8N/exec";
+    const DEFAULT_GEMINI_KEY = "";
+
+    let allCards = [];
+    let selectedTag = "";
+    let cropper = null;
+    let parsedExcelRows = [];
+    let cachedWorkingModel = "";
+    let currentPendingThumbDataUrl = "";
+    let batchRawImages = [];
+
+    function getGasUrl() {
+      return (localStorage.getItem("gasUrl") || DEFAULT_GAS_URL).trim();
     }
-  }
-  return sheet;
-}
 
-function doGet(e) {
-  try {
-    const sheet = getOrCreateSheet();
-    const data = sheet.getDataRange().getValues();
-    if (data.length <= 1) return createJsonResponse({ status: 'success', data: [] });
+    function getGeminiKey() {
+      return (localStorage.getItem("geminiKey") || DEFAULT_GEMINI_KEY).trim();
+    }
 
-    const headers = data[0];
-    const records = [];
-    for (let i = 1; i < data.length; i++) {
-      const row = data[i];
-      if (row.join('').trim() === '') continue;
-      let obj = {};
-      for (let idx = 0; idx < headers.length; idx++) {
-        const h = headers[idx];
-        obj[h] = (row[idx] !== undefined && row[idx] !== null) ? String(row[idx]) : '';
+    window.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      if (!localStorage.getItem("gasUrl")) localStorage.setItem("gasUrl", DEFAULT_GAS_URL);
+      if (!localStorage.getItem("geminiKey") && DEFAULT_GEMINI_KEY) {
+        localStorage.setItem("geminiKey", DEFAULT_GEMINI_KEY);
       }
-      if (!obj.id) {
-        obj.id = 'row_' + (i + 1);
-        sheet.getRange(i + 1, 1).setValue(obj.id);
+      document.getElementById("cfg_gasUrl").value = getGasUrl();
+      document.getElementById("cfg_geminiKey").value = getGeminiKey();
+      checkApiKeyAlert();
+      fetchCards();
+    });
+
+    function checkApiKeyAlert() {
+      document.getElementById("keyAlertDot").classList.toggle("hidden", !!getGeminiKey());
+    }
+
+    function showLoading(text = "處理中...") {
+      document.getElementById("loadingText").innerText = text;
+      document.getElementById("loadingOverlay").classList.remove("hidden");
+    }
+
+    function hideLoading() {
+      document.getElementById("loadingOverlay").classList.add("hidden");
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
+    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+
+    function saveSettings() {
+      const gUrl = document.getElementById("cfg_gasUrl").value.trim() || DEFAULT_GAS_URL;
+      localStorage.setItem("gasUrl", gUrl);
+      localStorage.setItem("geminiKey", document.getElementById("cfg_geminiKey").value.trim());
+      cachedWorkingModel = "";
+      checkApiKeyAlert();
+      closeModal("settingsModal");
+      fetchCards();
+    }
+
+    async function callGeminiAPI(apiKey, partsArray) {
+      let candidateModels = cachedWorkingModel
+        ? [cachedWorkingModel]
+        : [
+            "gemini-3.5-flash-lite",
+            "gemini-3.5-flash",
+            "gemini-3-flash-preview",
+            "gemini-3.1-flash-lite-preview",
+            "gemini-flash-latest"
+          ];
+
+      if (!cachedWorkingModel) {
+        try {
+          const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`);
+          const listData = await listRes.json();
+          if (listData.models) {
+            const dynamicModels = listData.models
+              .filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
+              .map(m => m.name.replace("models/", ""))
+              .filter(n => (n.includes("3.5") || n.includes("3") || n.includes("flash")) && !n.includes("2.5") && !n.includes("2.0") && !n.includes("1.5"));
+            candidateModels = [...new Set([...candidateModels, ...dynamicModels])];
+          }
+        } catch (e) {}
       }
-      records.push(obj);
-    }
-    records.reverse();
-    return createJsonResponse({ status: 'success', count: records.length, data: records });
-  } catch (err) {
-    return createJsonResponse({ status: 'error', message: err.toString() });
-  }
-}
 
-function doPost(e) {
-  const lock = LockService.getScriptLock();
-  lock.tryLock(20000);
-
-  try {
-    const payload = JSON.parse(e.postData.contents);
-    const action = payload.action;
-    const sheet = getOrCreateSheet();
-
-    if (action === 'upsert') {
-      const result = upsertSingleCard(sheet, payload.data);
-      return createJsonResponse({ status: 'success', mode: result.mode, data: result.card });
-    }
-
-    if (action === 'batchDirectSave') {
-      const cards = payload.data || [];
-      const now = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HH:mm:ss');
-      const rowsToAppend = [];
-
-      for (let i = 0; i < cards.length; i++) {
-        const card = cards[i];
-        card.id = 'card_' + (new Date().getTime() + i) + '_' + Math.floor(Math.random() * 1000);
-        card.createdAt = now;
-        card.updatedAt = now;
-        rowsToAppend.push(HEADERS.map(function(h) { return formatCellValue(h, card[h]); }));
+      let lastError = "";
+      for (const model of candidateModels) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts: partsArray }] })
+          });
+          const data = await res.json();
+          if (!res.ok || data.error) {
+            lastError = data.error?.message || `HTTP ${res.status}`;
+            cachedWorkingModel = "";
+            continue;
+          }
+          const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (text) {
+            cachedWorkingModel = model;
+            return text;
+          }
+        } catch (e) {
+          lastError = e.message;
+        }
       }
+      throw new Error(lastError || "無法連線至 Gemini 模型");
+    }
 
-      if (rowsToAppend.length > 0) {
-        sheet.getRange(sheet.getLastRow() + 1, 1, rowsToAppend.length, HEADERS.length).setValues(rowsToAppend);
+    async function testGeminiKey() {
+      const key = document.getElementById("cfg_geminiKey").value.trim();
+      const resEl = document.getElementById("keyTestResult");
+      if (!key) {
+        resEl.innerText = "❌ 請先貼上 API Key";
+        resEl.className = "text-[11px] text-rose-600 mt-1 font-bold";
+        return;
       }
-      return createJsonResponse({ status: 'success', count: rowsToAppend.length });
-    }
-
-    if (action === 'bulkImport') {
-      const cards = payload.data || [];
-      const strategy = payload.duplicateStrategy || 'skip';
-      const summary = bulkImportCards(sheet, cards, strategy);
-      return createJsonResponse({ status: 'success', summary: summary });
-    }
-
-    if (action === 'delete') {
-      const deleted = deleteContactCompletely(sheet, payload);
-      return createJsonResponse({ status: deleted ? 'success' : 'error' });
-    }
-
-    return createJsonResponse({ status: 'error', message: '未知指令: ' + action });
-  } catch (err) {
-    return createJsonResponse({ status: 'error', message: err.toString() });
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function upsertSingleCard(sheet, card) {
-  const now = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HH:mm:ss');
-  const lastRow = sheet.getLastRow();
-
-  if (card.id && lastRow > 1) {
-    // 只讀第 1 欄 (id) 快速定位列號，不讀整張表的圖片
-    const idCol = sheet.getRange(1, 1, lastRow, 1).getValues();
-    for (let i = 1; i < idCol.length; i++) {
-      if (String(idCol[i][0]) === String(card.id)) {
-        const oldRow = sheet.getRange(i + 1, 1, 1, HEADERS.length).getValues()[0];
-        card.updatedAt = now;
-        card.createdAt = oldRow[13] || now;
-        card.imageUrl = card.imageUrl || oldRow[12] || '';
-        const updatedRow = HEADERS.map(function(h) { return formatCellValue(h, card[h]); });
-        sheet.getRange(i + 1, 1, 1, HEADERS.length).setValues([updatedRow]);
-        return { mode: 'updated', card: card };
+      resEl.innerText = "正在測試連線與配對最新模型...";
+      resEl.className = "text-[11px] text-amber-600 mt-1";
+      try {
+        cachedWorkingModel = "";
+        await callGeminiAPI(key, [{ text: "Hi" }]);
+        resEl.innerText = `✅ 連線成功！已自動配對可用模型：${cachedWorkingModel}`;
+        resEl.className = "text-[11px] text-emerald-600 mt-1 font-bold";
+      } catch (err) {
+        resEl.innerText = `❌ ${err.message}`;
+        resEl.className = "text-[11px] text-rose-600 mt-1 font-bold";
       }
     }
+
+    async function fetchCards() {
+      const gasUrl = getGasUrl();
+      const statusEl = document.getElementById("syncStatus");
+      statusEl.innerText = "同步中...";
+      statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 font-medium";
+
+      try {
+        const res = await fetch(`${gasUrl}?action=getAll`);
+        const json = await res.json();
+        if (json.status === "success") {
+          allCards = json.data || [];
+          statusEl.innerText = "已同步";
+          statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 font-medium";
+          renderTagFilters();
+          renderCards();
+        } else {
+          throw new Error(json.message);
+        }
+      } catch (err) {
+        statusEl.innerText = "連線失敗";
+        statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 font-medium";
+      }
+    }
+
+    async function saveCard() {
+      const name = document.getElementById("f_name").value.trim();
+      if (!name) return alert("請至少填寫「姓名」！");
+
+      const finalImageUrl = currentPendingThumbDataUrl || document.getElementById("f_imageUrl").value.trim();
+
+      const cardData = {
+        id: document.getElementById("f_id").value.trim(),
+        name,
+        title: document.getElementById("f_title").value.trim(),
+        company: document.getElementById("f_company").value.trim(),
+        department: document.getElementById("f_department").value.trim(),
+        mobile: document.getElementById("f_mobile").value.trim(),
+        phone: document.getElementById("f_phone").value.trim(),
+        email: document.getElementById("f_email").value.trim(),
+        address: document.getElementById("f_address").value.trim(),
+        occasion: document.getElementById("f_occasion").value.trim(),
+        tags: document.getElementById("f_tags").value.trim(),
+        notes: document.getElementById("f_notes").value.trim(),
+        imageUrl: finalImageUrl
+      };
+
+      showLoading("儲存中...");
+      try {
+        const res = await fetch(getGasUrl(), {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "upsert", data: cardData })
+        });
+        const text = await res.text();
+        let json;
+        try { json = JSON.parse(text); } catch (e) { json = { status: "success" }; }
+
+        if (json.status === "success") {
+          currentPendingThumbDataUrl = "";
+          closeModal("editModal");
+          await fetchCards();
+        } else {
+          alert("儲存失敗：" + (json.message || "未知錯誤"));
+        }
+      } catch (err) {
+        alert("儲存發生錯誤：" + err.message);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function deleteContact(id, name, company) {
+      if (!confirm(`確定要完整刪除「${name || '此聯絡人'}」嗎？`)) return;
+
+      allCards = allCards.filter(c => {
+        if (id && c.id === id) return false;
+        if (!id && c.name === name && c.company === company) return false;
+        return true;
+      });
+      closeModal("editModal");
+      renderTagFilters();
+      renderCards();
+
+      const statusEl = document.getElementById("syncStatus");
+      statusEl.innerText = "背景同步刪除中...";
+      statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 font-medium";
+
+      fetch(getGasUrl(), {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "delete", id, name, company })
+      })
+      .then(() => {
+        statusEl.innerText = "已同步";
+        statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 font-medium";
+      })
+      .catch(err => {
+        console.error("背景刪除失敗，重新同步：", err);
+        fetchCards();
+      });
+    }
+
+    function deleteCurrentContactFromModal() {
+      const id = document.getElementById("f_id").value.trim();
+      const name = document.getElementById("f_name").value.trim();
+      const company = document.getElementById("f_company").value.trim();
+      deleteContact(id, name, company);
+    }
+
+    function compressImage(dataUrl, maxDim = 1280, quality = 0.8) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.src = dataUrl;
+      });
+    }
+
+    async function makeFastStorageThumb(dataUrl) {
+      let thumb = await compressImage(dataUrl, 760, 0.65);
+      if (thumb.length > 42000) {
+        thumb = await compressImage(dataUrl, 560, 0.55);
+      }
+      return thumb;
+    }
+
+    function cropCardByBoundingBox(fullImageDataUrl, box2d) {
+      return new Promise((resolve) => {
+        if (!Array.isArray(box2d) || box2d.length !== 4) {
+          resolve(fullImageDataUrl);
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          let [ymin, xmin, ymax, xmax] = box2d.map(Number);
+          ymin = Math.max(0, ymin - 20);
+          xmin = Math.max(0, xmin - 20);
+          ymax = Math.min(1000, ymax + 20);
+          xmax = Math.min(1000, xmax + 20);
+
+          const sx = (xmin / 1000) * img.width;
+          const sy = (ymin / 1000) * img.height;
+          const sw = Math.max(50, ((xmax - xmin) / 1000) * img.width);
+          const sh = Math.max(50, ((ymax - ymin) / 1000) * img.height);
+
+          const canvas = document.createElement("canvas");
+          canvas.width = sw;
+          canvas.height = sh;
+          canvas.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+          resolve(canvas.toDataURL("image/jpeg", 0.8));
+        };
+        img.onerror = () => resolve(fullImageDataUrl);
+        img.src = fullImageDataUrl;
+      });
+    }
+
+    function openOriginalPhotoModal(imageSrc, title = "原始名片照片") {
+      if (!imageSrc || !imageSrc.startsWith("data:image")) {
+        alert("此筆舊資料尚未保存內嵌原圖（或為舊版紀錄），新拍攝的名片即可直接查看原圖！");
+        return;
+      }
+      document.getElementById("photoViewerTitle").innerText = title;
+      document.getElementById("photoViewerImg").src = imageSrc;
+      openModal("photoViewerModal");
+    }
+
+    function openBatchCaptureModal() {
+      renderBatchThumbs();
+      openModal("batchCaptureModal");
+    }
+
+    async function addBatchImages(event) {
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0) return;
+
+      showLoading(`正在讀取 ${files.length} 張照片...`);
+      try {
+        for (const file of files) {
+          const rawUrl = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (e) => resolve(e.target.result);
+            reader.readAsDataURL(file);
+          });
+          const compressed = await compressImage(rawUrl, 1280, 0.8);
+          batchRawImages.push(compressed);
+        }
+        renderBatchThumbs();
+      } finally {
+        hideLoading();
+        event.target.value = "";
+      }
+    }
+
+    function removeBatchImage(index) {
+      batchRawImages.splice(index, 1);
+      renderBatchThumbs();
+    }
+
+    function clearBatchImages() {
+      batchRawImages = [];
+      renderBatchThumbs();
+    }
+
+    function renderBatchThumbs() {
+      const countEl = document.getElementById("batchQueueCount");
+      const gridEl = document.getElementById("batchThumbGrid");
+      const btnEl = document.getElementById("startBatchAiBtn");
+
+      countEl.innerText = `待處理照片：${batchRawImages.length} 張`;
+      btnEl.disabled = batchRawImages.length === 0;
+
+      if (batchRawImages.length === 0) {
+        gridEl.innerHTML = `<div class="col-span-full flex items-center justify-center text-xs text-slate-400">尚未加入照片，請點擊上方按鈕拍照或多選照片</div>`;
+        return;
+      }
+
+      gridEl.innerHTML = batchRawImages.map((src, idx) => `
+        <div class="relative group aspect-[4/3] bg-black rounded-lg overflow-hidden border border-slate-200">
+          <img src="${src}" class="w-full h-full object-cover" />
+          <span class="absolute bottom-1 left-1 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded">#${idx + 1}</span>
+          <button onclick="removeBatchImage(${idx})" class="absolute top-1 right-1 bg-rose-600 text-white rounded-full p-0.5 shadow">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `).join("");
+      lucide.createIcons();
+    }
+
+    async function processBatchAndSaveDirectly() {
+      const apiKey = getGeminiKey();
+      if (!apiKey) {
+        alert("⚠️ 請先點擊右上角「齒輪設定」貼上你的 Gemini API Key！");
+        openModal("settingsModal");
+        return;
+      }
+
+      const commonOccasion = document.getElementById("batch_occasion").value.trim();
+      const commonTags = document.getElementById("batch_tags").value.trim();
+      const cardsReadyToSave = [];
+
+      const prompt = `你是一個精準的名片 OCR 與版面偵測助手。圖片中可能包含 1 張或多張並排的名片。
+請辨識圖片中「每一張」名片的文字資訊，並標出該張名片在整張圖片中的邊界框 box_2d（格式為 [ymin, xmin, ymax, xmax]，數值範圍 0 到 1000）。
+嚴格只回傳純 JSON 陣列（不要 markdown 符號），格式如下：
+[
+  {
+    "name": "姓名",
+    "company": "公司名稱",
+    "department": "部門",
+    "title": "職稱",
+    "mobile": "手機號碼",
+    "phone": "公司電話(若有分機請寫成 電話#分機)",
+    "email": "Email",
+    "address": "公司地址",
+    "tags": "根據產業推薦1個#開頭標籤，例如 #科技業",
+    "box_2d": [ymin, xmin, ymax, xmax]
   }
+]
+若某欄位沒有資訊請填 ""。`;
 
-  card.id = card.id || ('card_' + new Date().getTime() + '_' + Math.floor(Math.random() * 1000));
-  card.createdAt = now;
-  card.updatedAt = now;
-  const newRow = HEADERS.map(function(h) { return formatCellValue(h, card[h]); });
-  sheet.appendRow(newRow);
-  return { mode: 'created', card: card };
-}
+      try {
+        for (let i = 0; i < batchRawImages.length; i++) {
+          showLoading(`AI 正在辨識並裁切第 ${i + 1} / ${batchRawImages.length} 張照片...`);
+          const imgUrl = batchRawImages[i];
+          const base64Content = imgUrl.split(",")[1];
 
-function bulkImportCards(sheet, incomingCards, strategy) {
-  const now = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HH:mm:ss');
-  const data = sheet.getDataRange().getValues();
-  const mobileMap = {};
-  const emailMap = {};
+          const rawText = await callGeminiAPI(apiKey, [
+            { text: prompt },
+            { inline_data: { mime_type: "image/jpeg", data: base64Content } }
+          ]);
 
-  for (let i = 1; i < data.length; i++) {
-    const m = cleanPhone(data[i][5]);
-    const em = String(data[i][7] || '').trim().toLowerCase();
-    if (m) mobileMap[m] = i + 1;
-    if (em) emailMap[em] = i + 1;
-  }
+          const arrayMatch = rawText.match(/\[[\s\S]*\]/);
+          let cardsInPhoto = [];
+          if (arrayMatch) {
+            cardsInPhoto = JSON.parse(arrayMatch[0]);
+          } else {
+            const objMatch = rawText.match(/\{[\s\S]*\}/);
+            if (objMatch) cardsInPhoto = [JSON.parse(objMatch[0])];
+          }
 
-  let added = 0, updated = 0, skipped = 0;
-  const rowsToAppend = [];
+          for (const c of cardsInPhoto) {
+            const croppedRaw = (cardsInPhoto.length > 1 && c.box_2d)
+              ? await cropCardByBoundingBox(imgUrl, c.box_2d)
+              : imgUrl;
+            const fastThumb = await makeFastStorageThumb(croppedRaw);
 
-  for (let idx = 0; idx < incomingCards.length; idx++) {
-    const card = incomingCards[idx];
-    const m = cleanPhone(card.mobile);
-    const em = String(card.email || '').trim().toLowerCase();
-    const existingRowIdx = (m && mobileMap[m]) || (em && emailMap[em]) || null;
+            cardsReadyToSave.push({
+              name: c.name || "未辨識姓名",
+              company: c.company || "",
+              department: c.department || "",
+              title: c.title || "",
+              mobile: c.mobile || "",
+              phone: c.phone || "",
+              email: c.email || "",
+              address: c.address || "",
+              occasion: commonOccasion || "",
+              tags: [commonTags, c.tags].filter(Boolean).join(", "),
+              notes: "",
+              imageUrl: fastThumb
+            });
+          }
+        }
 
-    if (existingRowIdx) {
-      if (strategy === 'overwrite') {
-        const oldRow = data[existingRowIdx - 1];
-        card.id = oldRow[0];
-        card.imageUrl = oldRow[12] || '';
-        card.createdAt = oldRow[13] || now;
-        card.updatedAt = now;
-        const rowValues = HEADERS.map(function(h) { return formatCellValue(h, card[h]); });
-        sheet.getRange(existingRowIdx, 1, 1, HEADERS.length).setValues([rowValues]);
-        updated++;
+        if (cardsReadyToSave.length === 0) {
+          alert("未能從照片中辨識出任何名片，請確認照片清晰度後重試。");
+          return;
+        }
+
+        showLoading(`正在將 ${cardsReadyToSave.length} 張名片直接入庫...`);
+        const res = await fetch(getGasUrl(), {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "batchDirectSave", data: cardsReadyToSave })
+        });
+        const text = await res.text();
+        let json;
+        try { json = JSON.parse(text); } catch (e) { json = { status: "success", count: cardsReadyToSave.length }; }
+
+        if (json.status === "success") {
+          batchRawImages = [];
+          closeModal("batchCaptureModal");
+          await fetchCards();
+          alert(`✅ 已極速入庫完成！共儲存 ${cardsReadyToSave.length} 張名片與原始裁切照片。`);
+        } else {
+          alert("入庫失敗：" + (json.message || "未知錯誤"));
+        }
+      } catch (err) {
+        alert("批量辨識發生錯誤：\n" + err.message);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function handleSingleImageSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = document.getElementById("cropImage");
+        img.src = e.target.result;
+        openModal("cropModal");
+        if (cropper) cropper.destroy();
+        cropper = new Cropper(img, { viewMode: 1, autoCropArea: 0.9 });
+      };
+      reader.readAsDataURL(file);
+      event.target.value = "";
+    }
+
+    async function skipCropAndRecognize() {
+      const rawUrl = document.getElementById("cropImage").src;
+      closeModal("cropModal");
+      const compressed = await compressImage(rawUrl, 1280, 0.8);
+      recognizeSingleCard(compressed);
+    }
+
+    function confirmCropAndRecognize() {
+      if (!cropper) return;
+      const canvas = cropper.getCroppedCanvas({ maxWidth: 1280, maxHeight: 1280 });
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+      closeModal("cropModal");
+      recognizeSingleCard(dataUrl);
+    }
+
+    async function recognizeSingleCard(base64DataUrl) {
+      const apiKey = getGeminiKey();
+      currentPendingThumbDataUrl = await makeFastStorageThumb(base64DataUrl);
+      openEditForm({}, currentPendingThumbDataUrl);
+
+      if (!apiKey) {
+        alert("⚠️ 請先點擊右上角「齒輪設定」貼上你的 Gemini API Key！");
+        return;
+      }
+
+      showLoading("AI 正在辨識名片文字...");
+      try {
+        const base64Content = base64DataUrl.split(",")[1];
+        const prompt = `你是一個精準的名片 OCR 辨識助手。請辨識圖片中的名片文字，嚴格只回傳純 JSON 物件（不要 markdown 符號），欄位如下：
+{"name":"姓名","company":"公司名稱","department":"部門","title":"職稱","mobile":"手機號碼","phone":"公司電話(若有分機請寫成 電話#分機)","email":"Email","address":"公司地址","tags":"根據產業自動推薦1個#開頭標籤，例如 #科技業"}
+若某欄位沒有資訊請填 ""。`;
+
+        const rawText = await callGeminiAPI(apiKey, [
+          { text: prompt },
+          { inline_data: { mime_type: "image/jpeg", data: base64Content } }
+        ]);
+        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) throw new Error("AI 回傳格式異常：" + rawText);
+
+        const parsed = JSON.parse(jsonMatch[0]);
+        fillEditForm(parsed);
+      } catch (err) {
+        alert("AI 辨識失敗原因：\n" + err.message);
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function openManualAdd() {
+      currentPendingThumbDataUrl = "";
+      closeModal("settingsModal");
+      openEditForm({});
+    }
+
+    function openEditForm(card = {}, previewImgUrl = "") {
+      document.getElementById("editModalTitle").innerText = card.id ? "編輯聯絡人資訊" : "確認名片資訊（可微調錯字）";
+      document.getElementById("deleteCardBtn").classList.toggle("hidden", !card.id);
+
+      const displayImg = previewImgUrl || (card.imageUrl && card.imageUrl.startsWith("data:image") ? card.imageUrl : "");
+      const previewBox = document.getElementById("previewImgBox");
+      if (displayImg) {
+        document.getElementById("cardPreviewImg").src = displayImg;
+        previewBox.classList.remove("hidden");
       } else {
-        skipped++;
+        previewBox.classList.add("hidden");
       }
-    } else {
-      card.id = 'card_' + (new Date().getTime() + idx) + '_' + Math.floor(Math.random() * 1000);
-      card.createdAt = now;
-      card.updatedAt = now;
-      rowsToAppend.push(HEADERS.map(function(h) { return formatCellValue(h, card[h]); }));
-      if (m) mobileMap[m] = data.length + rowsToAppend.length;
-      if (em) emailMap[em] = data.length + rowsToAppend.length;
-      added++;
+
+      if (card.id) currentPendingThumbDataUrl = "";
+      fillEditForm(card);
+      openModal("editModal");
     }
-  }
 
-  if (rowsToAppend.length > 0) {
-    sheet.getRange(sheet.getLastRow() + 1, 1, rowsToAppend.length, HEADERS.length).setValues(rowsToAppend);
-  }
-  return { added: added, updated: updated, skipped: skipped };
-}
-
-/**
- * 極速刪除：只讀取前 3 欄 (id, name, company)，避開龐大的圖片欄，比對速度提升 10 倍
- */
-function deleteContactCompletely(sheet, payload) {
-  const lastRow = sheet.getLastRow();
-  if (lastRow <= 1) return false;
-
-  const targetId = String(payload.id || '').trim();
-  const targetName = String(payload.name || '').trim();
-  const targetCompany = String(payload.company || '').trim();
-
-  const data = sheet.getRange(1, 1, lastRow, 3).getValues();
-
-  for (let i = data.length - 1; i >= 1; i--) {
-    const rowId = String(data[i][0] || '').trim();
-    const rowName = String(data[i][1] || '').trim();
-    const rowCompany = String(data[i][2] || '').trim();
-
-    if ((targetId && rowId === targetId) || (!targetId && targetName && rowName === targetName && rowCompany === targetCompany)) {
-      sheet.deleteRow(i + 1);
-      return true;
+    function fillEditForm(c) {
+      document.getElementById("f_id").value = c.id || "";
+      document.getElementById("f_name").value = c.name || "";
+      document.getElementById("f_title").value = c.title || "";
+      document.getElementById("f_company").value = c.company || "";
+      document.getElementById("f_department").value = c.department || "";
+      document.getElementById("f_mobile").value = c.mobile || "";
+      document.getElementById("f_phone").value = c.phone || "";
+      document.getElementById("f_email").value = c.email || "";
+      document.getElementById("f_address").value = c.address || "";
+      document.getElementById("f_occasion").value = c.occasion || "";
+      document.getElementById("f_tags").value = c.tags || "";
+      document.getElementById("f_notes").value = c.notes || "";
+      if (c.imageUrl !== undefined) document.getElementById("f_imageUrl").value = c.imageUrl || "";
     }
-  }
-  return false;
-}
 
-function formatCellValue(header, val) {
-  if (val === undefined || val === null) return '';
-  const str = String(val).trim();
-  if ((header === 'mobile' || header === 'phone') && str !== '' && str.indexOf("'") !== 0) return "'" + str;
-  if (header === 'imageUrl' && str.length > 48000) return '';
-  return str;
-}
+    function renderTagFilters() {
+      const tagSet = new Set();
+      allCards.forEach(c => {
+        if (c.tags) c.tags.split(/[,，\s]+/).forEach(t => { if (t.trim()) tagSet.add(t.trim()); });
+      });
 
-function cleanPhone(phone) {
-  return String(phone || '').replace(/[\s\-\(\)\+]/g, '').trim();
-}
+      const bar = document.getElementById("tagFilterBar");
+      let html = `<button onclick="selectTagFilter('')" class="px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${selectedTag === '' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">全部 (${allCards.length})</button>`;
+      tagSet.forEach(tag => {
+        const active = selectedTag === tag;
+        html += `<button onclick="selectTagFilter('${tag}')" class="px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${tag}</button>`;
+      });
+      bar.innerHTML = html;
+    }
 
-function createJsonResponse(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
-}
+    function selectTagFilter(tag) {
+      selectedTag = tag;
+      renderTagFilters();
+      renderCards();
+    }
+
+    function clearSearch() {
+      document.getElementById("searchInput").value = "";
+      renderCards();
+    }
+
+    function renderCards() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      document.getElementById("clearSearchBtn").classList.toggle("hidden", !q);
+
+      const filtered = allCards.filter(c => {
+        const matchTag = !selectedTag || (c.tags && c.tags.includes(selectedTag));
+        if (!matchTag) return false;
+        if (!q) return true;
+        const searchable = [c.name, c.company, c.department, c.title, c.mobile, c.phone, c.email, c.address, c.occasion, c.tags, c.notes]
+          .join(" ").toLowerCase();
+        return searchable.includes(q);
+      });
+
+      document.getElementById("cardCountText").innerText = `共顯示 ${filtered.length} 筆名片`;
+      const grid = document.getElementById("cardGrid");
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 text-sm">找不到符合條件的名片</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((c, idx) => {
+        const phoneDisplay = [c.mobile, c.phone].filter(Boolean).join(" / ");
+        const primaryDial = (c.mobile || c.phone || "").split("#")[0].trim();
+        const hasValidImage = !!(c.imageUrl && c.imageUrl.startsWith("data:image"));
+
+        return `
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+          <div>
+            <div class="flex justify-between items-start gap-2">
+              <div class="flex items-baseline gap-2 flex-wrap">
+                <h2 class="font-bold text-base text-slate-900">${c.name || '未命名'}</h2>
+                ${c.title ? `<span class="text-xs font-semibold text-indigo-600">${c.title}</span>` : ''}
+              </div>
+              <div class="flex items-center gap-0.5 shrink-0">
+                <button onclick="openEditByIndex(${idx})" title="編輯聯絡人" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg">
+                  <i data-lucide="edit-3" class="w-4 h-4"></i>
+                </button>
+                <button onclick="deleteByIndex(${idx})" title="刪除整個聯絡人" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            ${c.company ? `<p class="text-xs font-medium text-slate-700 mt-1">${c.company}</p>` : ''}
+
+            <div class="mt-2.5 space-y-1 text-xs text-slate-600">
+              ${phoneDisplay ? `
+                <div class="flex items-center gap-1.5">
+                  <i data-lucide="phone" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                  <span class="font-mono">${phoneDisplay}</span>
+                </div>` : ''}
+              ${c.email ? `
+                <div class="flex items-center gap-1.5 truncate">
+                  <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-600 shrink-0"></i>
+                  <span class="truncate">${c.email}</span>
+                </div>` : ''}
+            </div>
+          </div>
+
+          <div class="mt-3.5 pt-2.5 border-t border-slate-100 grid grid-cols-3 gap-1.5 text-xs font-medium">
+            ${primaryDial ? `<a href="tel:${primaryDial}" class="flex items-center justify-center gap-1 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100"><i data-lucide="phone-call" class="w-3.5 h-3.5"></i> 撥號</a>`
+                          : `<span class="flex items-center justify-center gap-1 py-1.5 rounded-lg bg-slate-50 text-slate-300"><i data-lucide="phone-call" class="w-3.5 h-3.5"></i> 無電話</span>`}
+
+            ${c.email ? `<a href="mailto:${c.email}" class="flex items-center justify-center gap-1 py-1.5 rounded-lg bg-sky-50 text-sky-700 hover:bg-sky-100"><i data-lucide="send" class="w-3.5 h-3.5"></i> 寄信</a>`
+                      : `<span class="flex items-center justify-center gap-1 py-1.5 rounded-lg bg-slate-50 text-slate-300"><i data-lucide="send" class="w-3.5 h-3.5"></i> 無信箱</span>`}
+
+            ${hasValidImage ? `<button onclick="viewPhotoByIndex(${idx})" class="flex items-center justify-center gap-1 py-1.5 rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-100"><i data-lucide="image" class="w-3.5 h-3.5"></i> 原圖</button>`
+                            : `<span class="flex items-center justify-center gap-1 py-1.5 rounded-lg bg-slate-50 text-slate-300"><i data-lucide="image" class="w-3.5 h-3.5"></i> 無原圖</span>`}
+          </div>
+        </div>`;
+      }).join("");
+      window._currentFilteredList = filtered;
+      lucide.createIcons();
+    }
+
+    function openEditByIndex(idx) {
+      const c = window._currentFilteredList[idx];
+      if (c) openEditForm(c);
+    }
+
+    function deleteByIndex(idx) {
+      const c = window._currentFilteredList[idx];
+      if (c) deleteContact(c.id, c.name, c.company);
+    }
+
+    function viewPhotoByIndex(idx) {
+      const c = window._currentFilteredList[idx];
+      if (c) openOriginalPhotoModal(c.imageUrl, `${c.name || ''} - 原始名片`);
+    }
+
+    function handleExcelUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const workbook = XLSX.read(e.target.result, { type: "binary" });
+        const rawRows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
+        parsedExcelRows = rawRows.map(r => ({
+          name: r["姓名"] || r["聯絡人"] || r["Name"] || r["name"] || "",
+          company: r["公司"] || r["公司名稱"] || r["Company"] || r["company"] || "",
+          department: r["部門"] || r["Department"] || r["department"] || "",
+          title: r["職稱"] || r["職位"] || r["Title"] || r["title"] || "",
+          mobile: String(r["手機"] || r["行動電話"] || r["Mobile"] || r["mobile"] || ""),
+          phone: String(r["電話"] || r["公司電話"] || r["Phone"] || r["phone"] || ""),
+          email: r["Email"] || r["email"] || r["信箱"] || r["電子郵件"] || "",
+          address: r["地址"] || r["公司地址"] || r["Address"] || r["address"] || "",
+          occasion: r["認識場合"] || r["場合"] || r["來源"] || r["Occasion"] || "",
+          tags: r["標籤"] || r["分類"] || r["Tags"] || r["tags"] || "",
+          notes: r["備註"] || r["Notes"] || r["notes"] || ""
+        })).filter(item => item.name || item.company);
+
+        const statusEl = document.getElementById("excelPreviewStatus");
+        statusEl.innerText = `已讀取 ${parsedExcelRows.length} 筆有效名片資料，準備匯入。`;
+        statusEl.classList.remove("hidden");
+        document.getElementById("confirmExcelBtn").disabled = parsedExcelRows.length === 0;
+      };
+      reader.readAsBinaryString(file);
+    }
+
+    async function submitExcelImport() {
+      if (parsedExcelRows.length === 0) return;
+      const strategy = document.getElementById("dupStrategy").value;
+      showLoading(`正在匯入 ${parsedExcelRows.length} 筆資料...`);
+      try {
+        const res = await fetch(getGasUrl(), {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "bulkImport", duplicateStrategy: strategy, data: parsedExcelRows })
+        });
+        const text = await res.text();
+        let json;
+        try { json = JSON.parse(text); } catch (e) { json = { status: "success", summary: { added: parsedExcelRows.length, updated: 0, skipped: 0 } }; }
+
+        if (json.status === "success") {
+          const s = json.summary;
+          alert(`匯入完成！\n新增：${s.added} 筆\n覆蓋更新：${s.updated} 筆\n略過重複：${s.skipped} 筆`);
+          closeModal("excelModal");
+          await fetchCards();
+        }
+      } finally {
+        hideLoading();
+      }
+    }
+
+    function exportExcel() {
+      if (allCards.length === 0) return alert("目前沒有資料可匯出");
+      const exportData = allCards.map(c => ({
+        "姓名": c.name, "公司名稱": c.company, "部門": c.department, "職稱": c.title,
+        "手機": c.mobile, "公司電話": c.phone, "Email": c.email, "公司地址": c.address,
+        "認識場合": c.occasion, "標籤": c.tags, "備註": c.notes, "建立時間": c.createdAt
+      }));
+      const ws = XLSX.utils.json_to_sheet(exportData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "名片庫");
+      XLSX.writeFile(wb, `我的名片庫_${new Date().toISOString().slice(0,10)}.xlsx`);
+    }
+
+    async function runAiAnalysis(presetPrompt) {
+      const apiKey = getGeminiKey();
+      if (!apiKey) {
+        alert("請先至右上角「齒輪設定」填入 Gemini API Key！");
+        openModal("settingsModal");
+        return;
+      }
+
+      const question = presetPrompt || document.getElementById("aiPromptInput").value.trim();
+      if (!question) return alert("請輸入你想分析的問題");
+      if (presetPrompt) document.getElementById("aiPromptInput").value = presetPrompt;
+
+      const resultBox = document.getElementById("aiResultBox");
+      resultBox.innerText = "AI 正在分析你的名片資料庫，請稍候...";
+
+      const compactCards = allCards.map(c => ({
+        姓名: c.name, 公司: c.company, 部門: c.department, 職稱: c.title,
+        手機: c.mobile, 電話分機: c.phone, Email: c.email, 認識場合: c.occasion, 標籤: c.tags, 備註: c.notes
+      }));
+
+      try {
+        const answer = await callGeminiAPI(apiKey, [{
+          text: `你是專業的商務人脈分析師。以下是完整名片資料庫（JSON）：\n${JSON.stringify(compactCards)}\n\n請用繁體中文條理清晰地回答：\n${question}`
+        }]);
+        resultBox.innerText = answer;
+      } catch (err) {
+        resultBox.innerText = "分析發生錯誤：" + err.message;
+      }
+    }
+  </script>
+</body>
+</html>
