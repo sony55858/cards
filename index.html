@@ -52,7 +52,7 @@
     <!-- 多維度模糊搜尋框 + 中文語音輸入 -->
     <div class="max-w-4xl mx-auto mt-3">
       <div class="flex items-center gap-2">
-        <div class="relative flex-1">
+        <div class="relative flex-1 min-w-0">
           <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-3.5 top-3"></i>
           <input type="text" id="searchInput" oninput="renderCards()"
             placeholder="搜尋公司、人名、職位、統編、電話、Email、場合或標籤..."
@@ -340,41 +340,37 @@
         <button onclick="closeModal('aiModal')" class="text-slate-400"><i data-lucide="x" class="w-6 h-6"></i></button>
       </div>
 
-      <div class="p-4 overflow-y-auto flex-1 space-y-3 text-base">
-        <div class="flex flex-wrap gap-1.5">
-          <button onclick="runAiAnalysis('請統計我目前所有名片的產業分布、職級結構與標籤比例，給出人脈經營建議。')"
-            class="text-sm bg-amber-100/80 hover:bg-amber-200 text-amber-900 px-3 py-1.5 rounded-lg font-semibold">
-            📊 人脈結構總體分析
-          </button>
-          <button onclick="runAiAnalysis('請幫我找出所有「採購、經理、總監、副總、執行長」等決策層名單，並依公司整理。')"
-            class="text-sm bg-amber-100/80 hover:bg-amber-200 text-amber-900 px-3 py-1.5 rounded-lg font-semibold">
-            🎯 篩選高階決策者
-          </button>
-          <button onclick="runAiAnalysis('根據我的名片備註與認識場合，列出最應該優先跟進的 5 位對象，並各自擬一段簡短的問候訊息。')"
-            class="text-sm bg-amber-100/80 hover:bg-amber-200 text-amber-900 px-3 py-1.5 rounded-lg font-semibold">
-            ✉️ 優先跟進與破冰建議
-          </button>
+      <div class="p-4 overflow-y-auto flex-1 space-y-3.5 text-base">
+        <div class="space-y-2">
+          <input id="aiPromptInput" type="text" placeholder="輸入或用語音說出問題，例如：找出科技業聯絡人..."
+            class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-base focus:border-amber-500 outline-none" />
+          <div class="flex items-center gap-2">
+            <button id="aiVoiceBtn" type="button" onclick="toggleVoiceInput('aiPromptInput', 'aiVoiceBtn', false)"
+              title="中文語音提問"
+              class="px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-xl text-sm font-bold flex items-center gap-1.5 shrink-0">
+              <i data-lucide="mic" class="w-4 h-4"></i>
+              <span>語音</span>
+            </button>
+            <button onclick="runAiAnalysis()" class="flex-1 py-2 px-4 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-sm whitespace-nowrap">
+              分析
+            </button>
+            <button onclick="clearAiAnalysis()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-bold rounded-xl text-sm whitespace-nowrap shrink-0">
+              清除
+            </button>
+          </div>
         </div>
 
-        <div class="flex items-center gap-2">
-          <input id="aiPromptInput" type="text" placeholder="輸入或用語音說出問題，例如：找出在電腦展認識的科技業聯絡人..."
-            class="flex-1 border border-slate-300 rounded-xl px-3.5 py-2.5 text-base focus:border-amber-500 outline-none" />
-          <button id="aiVoiceBtn" type="button" onclick="toggleVoiceInput('aiPromptInput', 'aiVoiceBtn', false)"
-            title="中文語音提問"
-            class="px-3 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-xl text-sm font-bold flex items-center gap-1 shrink-0">
-            <i data-lucide="mic" class="w-5 h-5"></i>
-            <span>語音</span>
-          </button>
-          <button onclick="runAiAnalysis()" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-sm whitespace-nowrap">
-            分析
-          </button>
-          <button onclick="clearAiAnalysis()" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm whitespace-nowrap">
-            清除
-          </button>
-        </div>
-
-        <div id="aiResultBox" class="bg-slate-50 border border-slate-200 rounded-xl p-4 min-h-[180px] whitespace-pre-wrap text-slate-800 leading-relaxed text-base">
-          點擊上方快捷分析按鈕，或輸入/用語音說出任何問題，AI 將即時分析你名片庫中的所有資料。
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold text-slate-700">分析結果</span>
+            <button type="button" onclick="copyAiResult()" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center gap-1 shrink-0">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>複製分析內容</span>
+            </button>
+          </div>
+          <div id="aiResultBox" class="bg-slate-50 border border-slate-200 rounded-xl p-4 min-h-[180px] whitespace-pre-wrap text-slate-800 leading-relaxed text-base">
+            輸入或用語音說出任何問題，點「分析」即可整理名片庫資料。
+          </div>
         </div>
       </div>
     </div>
@@ -429,6 +425,7 @@
   <script>
     const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycby1X7EI9kopz4C44Z4FTPciOWrAHXLgTgyDJPysDKa0kiHdPe3jVQA0BG-z8yoOfN8N/exec";
     const DEFAULT_GEMINI_KEY = "";
+    const AI_DEFAULT_PLACEHOLDER_TEXT = "輸入或用語音說出任何問題，點「分析」即可整理名片庫資料。";
 
     let allCards = [];
     let selectedTag = "";
@@ -440,6 +437,7 @@
     let toastTimer = null;
     let activeRecognition = null;
     let activeVoiceBtnId = "";
+    let lastAiAnalysisText = "";
 
     function showToast(msg) {
       const el = document.getElementById("toastBanner");
@@ -476,7 +474,6 @@
       }
     }
 
-    // 卡片個人複製鍵：依序複製「公司、統編、職務、人名、電話、email」
     function buildCardCopyText(c) {
       const tax = c.personalTaxId || c.taxId || "";
       const phone = [c.mobile, c.phone].filter(Boolean).join(" / ");
@@ -497,7 +494,6 @@
       copyTextToClipboard(buildCardCopyText(c), "聯絡人資料");
     }
 
-    // 編輯彈窗「複製全部」：複製表單內所有內容
     function copyAllFormContent() {
       const tax = document.getElementById("f_personalTaxId").value.trim() || document.getElementById("f_taxId").value.trim();
       const phone = [document.getElementById("f_mobile").value.trim(), document.getElementById("f_phone").value.trim()].filter(Boolean).join(" / ");
@@ -519,54 +515,69 @@
       copyTextToClipboard(lines.join("\n"), "表單全部內容");
     }
 
-    // 中文語音輸入（查詢名片 & AI 分析共用）
     function toggleVoiceInput(inputId, btnId, triggerRenderOnResult = false) {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
-        alert("此瀏覽器目前不支援語音辨識，建議使用 Chrome 或最新版 Safari，或直接用鍵盤語音聽寫。");
+        alert("此瀏覽器目前不支援網頁語音辨識。\n\n建議直接點一下輸入框，改用手機鍵盤上的「麥克風（聽寫）」按鍵講中文，速度更快也更穩定！");
         return;
       }
 
       if (activeRecognition) {
-        activeRecognition.stop();
+        try { activeRecognition.stop(); } catch (e) {}
         return;
       }
 
       const btn = document.getElementById(btnId);
       const inputEl = document.getElementById(inputId);
-      const recognition = new SpeechRecognition();
-      recognition.lang = "zh-TW";
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
 
-      activeRecognition = recognition;
-      activeVoiceBtnId = btnId;
-      if (btn) btn.classList.add("voice-listening");
-      showToast("請開始用中文說話...");
+      try {
+        const recognition = new SpeechRecognition();
+        recognition.lang = "zh-TW";
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
 
-      recognition.onresult = (event) => {
-        const transcript = event.results?.[0]?.[0]?.transcript || "";
-        if (transcript && inputEl) {
-          inputEl.value = transcript;
-          if (triggerRenderOnResult) renderCards();
-          showToast(`已辨識：${transcript}`);
-        }
-      };
+        activeRecognition = recognition;
+        activeVoiceBtnId = btnId;
+        if (btn) btn.classList.add("voice-listening");
+        showToast("麥克風已啟動，請用中文說話...");
 
-      recognition.onerror = () => {
-        showToast("語音辨識未成功，請再試一次");
-      };
+        recognition.onresult = (event) => {
+          const transcript = event.results?.[0]?.[0]?.transcript || "";
+          if (transcript && inputEl) {
+            const existing = inputEl.value.trim();
+            inputEl.value = existing ? `${existing} ${transcript}` : transcript;
+            if (triggerRenderOnResult) renderCards();
+            showToast(`已填入：${transcript}`);
+          }
+        };
 
-      recognition.onend = () => {
-        if (activeVoiceBtnId) {
-          const prevBtn = document.getElementById(activeVoiceBtnId);
-          if (prevBtn) prevBtn.classList.remove("voice-listening");
-        }
+        recognition.onerror = (event) => {
+          const errCode = event?.error || "unknown";
+          if (errCode === "not-allowed" || errCode === "service-not-allowed") {
+            alert("尚未取得「麥克風」權限！請到瀏覽器的網站設定允許麥克風，或直接用手機鍵盤的麥克風聽寫。");
+          } else if (errCode === "no-speech") {
+            showToast("沒有聽到聲音，請再按一次語音鍵");
+          } else {
+            showToast(`語音辨識無法使用（${errCode}），可改用鍵盤麥克風`);
+          }
+        };
+
+        recognition.onend = () => {
+          if (activeVoiceBtnId) {
+            const prevBtn = document.getElementById(activeVoiceBtnId);
+            if (prevBtn) prevBtn.classList.remove("voice-listening");
+          }
+          activeRecognition = null;
+          activeVoiceBtnId = "";
+        };
+
+        recognition.start();
+      } catch (err) {
+        if (btn) btn.classList.remove("voice-listening");
         activeRecognition = null;
         activeVoiceBtnId = "";
-      };
-
-      recognition.start();
+        alert("無法啟動語音辨識，建議直接點輸入框使用手機鍵盤的麥克風聽寫。");
+      }
     }
 
     function getGasUrl() {
@@ -1351,7 +1362,17 @@
 
     function clearAiAnalysis() {
       document.getElementById("aiPromptInput").value = "";
-      document.getElementById("aiResultBox").innerText = "點擊上方快捷分析按鈕，或輸入/用語音說出任何問題，AI 將即時分析你名片庫中的所有資料。";
+      lastAiAnalysisText = "";
+      document.getElementById("aiResultBox").innerText = AI_DEFAULT_PLACEHOLDER_TEXT;
+    }
+
+    function copyAiResult() {
+      const boxText = (lastAiAnalysisText || document.getElementById("aiResultBox").innerText || "").trim();
+      if (!boxText || boxText === AI_DEFAULT_PLACEHOLDER_TEXT || boxText.startsWith("AI 正在分析")) {
+        showToast("目前沒有可複製的分析內容");
+        return;
+      }
+      copyTextToClipboard(boxText, "分析內容");
     }
 
     async function runAiAnalysis(presetPrompt) {
@@ -1367,6 +1388,7 @@
       if (presetPrompt) document.getElementById("aiPromptInput").value = presetPrompt;
 
       const resultBox = document.getElementById("aiResultBox");
+      lastAiAnalysisText = "";
       resultBox.innerText = "AI 正在分析你的名片資料庫，請稍候...";
 
       const compactCards = allCards.map(c => ({
@@ -1380,8 +1402,10 @@
         const answer = await callGeminiAPI(apiKey, [{
           text: `你是專業的商務人脈分析師。以下是完整名片資料庫（JSON）：\n${JSON.stringify(compactCards)}\n\n請用繁體中文條理清晰地回答：\n${question}`
         }]);
+        lastAiAnalysisText = answer;
         resultBox.innerText = answer;
       } catch (err) {
+        lastAiAnalysisText = "";
         resultBox.innerText = "分析發生錯誤：" + err.message;
       }
     }
