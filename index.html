@@ -349,18 +349,28 @@
 
   <!-- ==================== 彈窗 3：Excel 批量匯入 ==================== -->
   <div id="excelModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center">
         <h3 class="font-bold text-lg">Excel / CSV 批量匯入</h3>
         <button onclick="closeModal('excelModal')" class="text-slate-400"><i data-lucide="x" class="w-6 h-6"></i></button>
       </div>
-      <div class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-indigo-400 transition">
+
+      <div class="bg-indigo-50/50 border border-indigo-100 p-3.5 rounded-xl space-y-2.5">
+        <div class="text-sm font-bold text-indigo-800">✨ 批量套用共用欄位（選填）</div>
+        <input id="excel_occasion" type="text" placeholder="共同認識場合（例如：2026 台北電腦展）"
+          class="w-full border border-indigo-200 bg-white rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-500" />
+        <input id="excel_tags" type="text" placeholder="共同標籤（例如：#潛在客戶, #展會認識）"
+          class="w-full border border-indigo-200 bg-white rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-500" />
+      </div>
+
+      <div class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center hover:border-indigo-400 transition">
         <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event)" class="hidden" />
         <label for="excelFileInput" class="cursor-pointer flex flex-col items-center">
           <i data-lucide="upload-cloud" class="w-8 h-8 text-indigo-500 mb-2"></i>
           <span class="text-base font-semibold text-slate-700">點擊選擇 Excel 檔案</span>
         </label>
       </div>
+
       <div class="flex items-center justify-between text-sm bg-slate-50 p-3 rounded-lg">
         <span class="font-medium text-slate-700">重複電話/Email 處理方式：</span>
         <select id="dupStrategy" class="border border-slate-300 rounded px-2 py-1.5 bg-white text-sm">
@@ -368,7 +378,9 @@
           <option value="overwrite">覆蓋更新舊資料</option>
         </select>
       </div>
+
       <div id="excelPreviewStatus" class="hidden text-sm text-indigo-700 bg-indigo-50 p-3 rounded-lg font-medium"></div>
+
       <button id="confirmExcelBtn" onclick="submitExcelImport()" disabled
         class="w-full py-2.5 rounded-xl bg-indigo-600 disabled:bg-slate-300 text-white font-bold text-base">
         開始批量匯入
@@ -1535,8 +1547,8 @@
           phone: String(r["電話"] || r["公司電話"] || r["Phone"] || r["phone"] || ""),
           email: r["Email"] || r["email"] || r["信箱"] || r["電子郵件"] || "",
           address: r["地址"] || r["公司地址"] || r["Address"] || r["address"] || "",
-          occasion: r["認識場合"] || r["場合"] || r["來源"] || r["Occasion"] || "",
-          tags: r["標籤"] || r["分類"] || r["Tags"] || r["tags"] || "",
+          occasion: String(r["認識場合"] || r["場合"] || r["來源"] || r["Occasion"] || ""),
+          tags: String(r["標籤"] || r["分類"] || r["Tags"] || r["tags"] || ""),
           notes: r["備註"] || r["Notes"] || r["notes"] || ""
         })).filter(item => item.name || item.company);
 
@@ -1558,16 +1570,25 @@
       const gasUrl = getGasUrl();
       if (!gasUrl) return alert("請先設定 Google Apps Script 網址");
 
+      const commonOccasion = document.getElementById("excel_occasion").value.trim();
+      const commonTags = document.getElementById("excel_tags").value.trim();
+
+      const mergedRows = parsedExcelRows.map(item => ({
+        ...item,
+        occasion: [commonOccasion, item.occasion].filter(Boolean).join(" / "),
+        tags: [commonTags, item.tags].filter(Boolean).join(", ")
+      }));
+
       const strategy = document.getElementById("dupStrategy").value;
-      showLoading(`正在匯入 ${parsedExcelRows.length} 筆資料...`);
+      showLoading(`正在匯入 ${mergedRows.length} 筆資料...`);
       try {
         await fetch(gasUrl, {
           method: "POST",
           mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "bulkImport", pin, duplicateStrategy: strategy, data: parsedExcelRows })
+          body: JSON.stringify({ action: "bulkImport", pin, duplicateStrategy: strategy, data: mergedRows })
         });
-        alert(`已送出 ${parsedExcelRows.length} 筆資料至背景匯入，稍後可按重新同步確認。`);
+        alert(`已送出 ${mergedRows.length} 筆資料至背景匯入，稍後可按重新同步確認。`);
         closeModal("excelModal");
       } finally {
         hideLoading();
