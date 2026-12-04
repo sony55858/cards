@@ -28,6 +28,50 @@
 </head>
 <body class="bg-slate-50 text-slate-900 pb-28">
 
+  <!-- ==================== 登入密碼鎖畫面 ==================== -->
+  <div id="lockScreen" class="fixed inset-0 z-50 bg-slate-100 flex items-center justify-center p-5">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-6 shadow-xl border border-slate-200 space-y-5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="bg-indigo-600 text-white p-2.5 rounded-xl">
+            <i data-lucide="lock" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h2 class="font-bold text-xl text-slate-900">名片庫已鎖定</h2>
+            <p class="text-sm text-slate-500">請輸入登入密碼查看客戶資料</p>
+          </div>
+        </div>
+        <button type="button" onclick="openModal('settingsModal')" title="連線設定" class="p-2 text-slate-500 hover:bg-slate-100 rounded-xl">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div class="relative">
+          <input id="loginPinInput" type="password" placeholder="請輸入登入密碼"
+            onkeydown="if(event.key==='Enter') submitLoginPin()"
+            class="w-full border border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-3 text-lg font-mono outline-none pr-12" />
+          <button type="button" onclick="togglePinVisibility()" title="顯示/隱藏密碼"
+            class="absolute right-3 top-3 text-slate-400 hover:text-slate-700 p-1">
+            <i id="pinEyeIcon" data-lucide="eye" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer select-none">
+          <input id="rememberPinCheckbox" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded" />
+          <span>在此瀏覽器記住密碼（下次免重打）</span>
+        </label>
+
+        <p id="loginErrorMsg" class="hidden text-sm text-rose-600 font-semibold"></p>
+      </div>
+
+      <button type="button" onclick="submitLoginPin()"
+        class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base shadow-sm">
+        解鎖並同步名片庫
+      </button>
+    </div>
+  </div>
+
   <!-- 頂部導航列 -->
   <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3.5 shadow-sm">
     <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
@@ -38,7 +82,10 @@
         <h1 class="font-bold text-xl text-slate-900 truncate">AI 智慧名片庫</h1>
         <span id="syncStatus" class="text-sm px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold shrink-0">準備就緒</span>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
+      <div class="flex items-center gap-1 shrink-0">
+        <button onclick="lockApp()" title="鎖定畫面" class="p-2.5 text-slate-700 hover:bg-slate-100 rounded-xl">
+          <i data-lucide="lock" class="w-5 h-5"></i>
+        </button>
         <button onclick="fetchCards()" title="重新同步" class="p-2.5 text-slate-700 hover:bg-slate-100 rounded-xl">
           <i data-lucide="refresh-cw" class="w-5 h-5"></i>
         </button>
@@ -385,7 +432,8 @@
       </div>
       <div>
         <label class="block text-sm font-bold text-slate-700 mb-1">Google Apps Script 資料庫網址</label>
-        <input id="cfg_gasUrl" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono bg-slate-50" />
+        <input id="cfg_gasUrl" type="text" placeholder="貼上你的 .../exec 網址"
+          class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono bg-slate-50" />
       </div>
       <div>
         <label class="block text-sm font-bold text-slate-700 mb-1">Gemini API Key（僅儲存於你的瀏覽器本機）</label>
@@ -396,7 +444,7 @@
             測試金鑰
           </button>
         </div>
-        <p id="keyTestResult" class="text-xs text-slate-500 mt-1">在同一個手機瀏覽器儲存一次即可永久記住。</p>
+        <p id="keyTestResult" class="text-xs text-slate-500 mt-1">在同一個瀏覽器儲存一次即可記住。</p>
       </div>
       <div class="flex gap-2 pt-2">
         <button onclick="openManualAdd()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm">
@@ -426,6 +474,7 @@
     const DEFAULT_GAS_URL = "";
     const DEFAULT_GEMINI_KEY = "";
     const AI_DEFAULT_PLACEHOLDER_TEXT = "輸入或用語音說出任何問題，點「分析」即可整理名片庫資料。";
+    const PIN_STORAGE_KEY = "cardVaultAccessPin";
 
     let allCards = [];
     let selectedTag = "";
@@ -438,6 +487,69 @@
     let activeRecognition = null;
     let activeVoiceBtnId = "";
     let lastAiAnalysisText = "";
+    let sessionPin = "";
+
+    function getAccessPin() {
+      return (sessionPin || localStorage.getItem(PIN_STORAGE_KEY) || sessionStorage.getItem(PIN_STORAGE_KEY) || "").trim();
+    }
+
+    function togglePinVisibility() {
+      const inp = document.getElementById("loginPinInput");
+      const isPwd = inp.type === "password";
+      inp.type = isPwd ? "text" : "password";
+      const icon = document.getElementById("pinEyeIcon");
+      if (icon) icon.setAttribute("data-lucide", isPwd ? "eye-off" : "eye");
+      lucide.createIcons();
+    }
+
+    function showLockScreen(errMsg = "") {
+      allCards = [];
+      renderCards();
+      const errEl = document.getElementById("loginErrorMsg");
+      if (errMsg) {
+        errEl.innerText = errMsg;
+        errEl.classList.remove("hidden");
+      } else {
+        errEl.classList.add("hidden");
+      }
+      document.getElementById("lockScreen").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function hideLockScreen() {
+      document.getElementById("loginErrorMsg").classList.add("hidden");
+      document.getElementById("lockScreen").classList.add("hidden");
+    }
+
+    function lockApp() {
+      sessionPin = "";
+      localStorage.removeItem(PIN_STORAGE_KEY);
+      sessionStorage.removeItem(PIN_STORAGE_KEY);
+      document.getElementById("loginPinInput").value = "";
+      showLockScreen();
+    }
+
+    async function submitLoginPin() {
+      const pin = document.getElementById("loginPinInput").value.trim();
+      const remember = document.getElementById("rememberPinCheckbox").checked;
+      if (!pin) {
+        showLockScreen("請先輸入登入密碼");
+        return;
+      }
+      if (!getGasUrl()) {
+        showLockScreen("尚未設定 Google Apps Script 網址，請先點右上角齒輪設定");
+        return;
+      }
+      sessionPin = pin;
+      if (remember) {
+        localStorage.setItem(PIN_STORAGE_KEY, pin);
+        sessionStorage.removeItem(PIN_STORAGE_KEY);
+      } else {
+        sessionStorage.setItem(PIN_STORAGE_KEY, pin);
+        localStorage.removeItem(PIN_STORAGE_KEY);
+      }
+      await fetchCards(true);
+    }
 
     function showToast(msg) {
       const el = document.getElementById("toastBanner");
@@ -590,14 +702,18 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       lucide.createIcons();
-      if (!localStorage.getItem("gasUrl")) localStorage.setItem("gasUrl", DEFAULT_GAS_URL);
-      if (!localStorage.getItem("geminiKey") && DEFAULT_GEMINI_KEY) {
-        localStorage.setItem("geminiKey", DEFAULT_GEMINI_KEY);
-      }
       document.getElementById("cfg_gasUrl").value = getGasUrl();
       document.getElementById("cfg_geminiKey").value = getGeminiKey();
       checkApiKeyAlert();
-      fetchCards();
+
+      const savedPin = getAccessPin();
+      if (savedPin && getGasUrl()) {
+        sessionPin = savedPin;
+        document.getElementById("loginPinInput").value = savedPin;
+        fetchCards(true);
+      } else {
+        showLockScreen(!getGasUrl() ? "請先點右上角齒輪設定 Google Apps Script 網址" : "");
+      }
     });
 
     function checkApiKeyAlert() {
@@ -617,13 +733,29 @@
     function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
 
     function saveSettings() {
-      const gUrl = document.getElementById("cfg_gasUrl").value.trim() || DEFAULT_GAS_URL;
-      localStorage.setItem("gasUrl", gUrl);
-      localStorage.setItem("geminiKey", document.getElementById("cfg_geminiKey").value.trim());
+      const gUrl = document.getElementById("cfg_gasUrl").value.trim();
+      if (gUrl) {
+        localStorage.setItem("gasUrl", gUrl);
+      } else {
+        localStorage.removeItem("gasUrl");
+      }
+      const gKey = document.getElementById("cfg_geminiKey").value.trim();
+      if (gKey) {
+        localStorage.setItem("geminiKey", gKey);
+      } else {
+        localStorage.removeItem("geminiKey");
+      }
       cachedWorkingModel = "";
       checkApiKeyAlert();
       closeModal("settingsModal");
-      fetchCards();
+
+      if (!getGasUrl()) {
+        showLockScreen("請先點右上角齒輪設定 Google Apps Script 網址");
+      } else if (getAccessPin()) {
+        fetchCards(true);
+      } else {
+        showLockScreen();
+      }
     }
 
     async function callGeminiAPI(apiKey, partsArray) {
@@ -698,17 +830,37 @@
       }
     }
 
-    async function fetchCards() {
+    async function fetchCards(fromLogin = false) {
       const gasUrl = getGasUrl();
+      if (!gasUrl) {
+        document.getElementById("syncStatus").innerText = "未設網址";
+        document.getElementById("syncStatus").className = "text-sm px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold";
+        showLockScreen("請先點右上角齒輪設定 Google Apps Script 網址");
+        return;
+      }
+
+      const pin = getAccessPin();
+      if (!pin) {
+        showLockScreen();
+        return;
+      }
+
       const statusEl = document.getElementById("syncStatus");
       statusEl.innerText = "同步中...";
       statusEl.className = "text-sm px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold";
+      if (fromLogin) showLoading("驗證密碼並同步名片庫...");
 
       try {
-        const res = await fetch(`${gasUrl}?action=getAll`);
+        const res = await fetch(`${gasUrl}?action=getAll&pin=${encodeURIComponent(pin)}`);
         const json = await res.json();
+        if (json.status === "unauthorized") {
+          lockApp();
+          showLockScreen("登入密碼錯誤，請重新輸入");
+          return;
+        }
         if (json.status === "success") {
           allCards = json.data || [];
+          hideLockScreen();
           statusEl.innerText = "已同步";
           statusEl.className = "text-sm px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold";
           renderTagFilters();
@@ -719,15 +871,26 @@
       } catch (err) {
         statusEl.innerText = "連線失敗";
         statusEl.className = "text-sm px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600 font-semibold";
+        if (fromLogin) {
+          showLockScreen("無法連線至資料庫，請檢查網址、網路或密碼");
+        }
+      } finally {
+        if (fromLogin) hideLoading();
       }
     }
 
     function saveCard() {
+      const pin = getAccessPin();
+      if (!pin) {
+        showLockScreen("請先輸入登入密碼");
+        return;
+      }
       const name = document.getElementById("f_name").value.trim();
       if (!name) return alert("請至少填寫「人名」！");
 
       const existingId = document.getElementById("f_id").value.trim();
-      const finalImageUrl = currentPendingThumbDataUrl || document.getElementById("f_imageUrl").value.trim();
+      const rawImgVal = currentPendingThumbDataUrl || document.getElementById("f_imageUrl").value.trim();
+      const isBase64Img = rawImgVal && rawImgVal.startsWith("data:image");
 
       const cardData = {
         id: existingId || ("card_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
@@ -744,29 +907,34 @@
         occasion: document.getElementById("f_occasion").value.trim(),
         tags: document.getElementById("f_tags").value.trim(),
         notes: document.getElementById("f_notes").value.trim(),
-        imageUrl: finalImageUrl
+        imageUrl: isBase64Img ? "" : rawImgVal,
+        imageBase64: isBase64Img ? rawImgVal : ""
       };
 
       const idx = allCards.findIndex(c => c.id === cardData.id);
+      const localCard = { ...cardData, imageUrl: rawImgVal };
       if (idx >= 0) {
-        allCards[idx] = { ...allCards[idx], ...cardData };
+        allCards[idx] = { ...allCards[idx], ...localCard };
       } else {
-        allCards.unshift(cardData);
+        allCards.unshift(localCard);
       }
       currentPendingThumbDataUrl = "";
       closeModal("editModal");
       renderTagFilters();
       renderCards();
 
+      const gasUrl = getGasUrl();
+      if (!gasUrl) return;
+
       const statusEl = document.getElementById("syncStatus");
       statusEl.innerText = "背景寫入中...";
       statusEl.className = "text-sm px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold";
 
-      fetch(getGasUrl(), {
+      fetch(gasUrl, {
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "upsert", data: cardData })
+        body: JSON.stringify({ action: "upsert", pin, data: cardData })
       })
       .then(() => {
         statusEl.innerText = "已同步";
@@ -780,6 +948,11 @@
     }
 
     function deleteContact(id, name, company) {
+      const pin = getAccessPin();
+      if (!pin) {
+        showLockScreen("請先輸入登入密碼");
+        return;
+      }
       if (!confirm(`確定要完整刪除「${name || '此聯絡人'}」嗎？`)) return;
 
       allCards = allCards.filter(c => {
@@ -791,15 +964,18 @@
       renderTagFilters();
       renderCards();
 
+      const gasUrl = getGasUrl();
+      if (!gasUrl) return;
+
       const statusEl = document.getElementById("syncStatus");
       statusEl.innerText = "背景同步刪除中...";
       statusEl.className = "text-sm px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold";
 
-      fetch(getGasUrl(), {
+      fetch(gasUrl, {
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ action: "delete", id, name, company })
+        body: JSON.stringify({ action: "delete", pin, id, name, company })
       })
       .then(() => {
         statusEl.innerText = "已同步";
@@ -818,7 +994,6 @@
       deleteContact(id, name, company);
     }
 
-    // ==================== 高畫質壓縮與裁切（優先 1100px / 0.78，超字元自動分層微調） ====================
     function compressImage(dataUrl, maxDim = 1400, quality = 0.85) {
       return new Promise((resolve) => {
         const img = new Image();
@@ -839,14 +1014,7 @@
     }
 
     async function makeFastStorageThumb(dataUrl) {
-      let thumb = await compressImage(dataUrl, 1100, 0.78);
-      if (thumb.length > 46000) {
-        thumb = await compressImage(dataUrl, 920, 0.72);
-      }
-      if (thumb.length > 46000) {
-        thumb = await compressImage(dataUrl, 760, 0.65);
-      }
-      return thumb;
+      return await compressImage(dataUrl, 1200, 0.82);
     }
 
     function cropCardByBoundingBox(fullImageDataUrl, box2d) {
@@ -879,14 +1047,46 @@
       });
     }
 
-    function openOriginalPhotoModal(imageSrc, title = "原始名片照片") {
-      if (!imageSrc || !imageSrc.startsWith("data:image")) {
-        alert("此筆舊資料尚未保存內嵌原圖（或為舊版紀錄），新拍攝的名片即可直接查看原圖！");
+    async function openOriginalPhotoModal(imageSrc, title = "原始名片照片") {
+      if (!imageSrc) {
+        alert("此筆資料尚未保存名片原圖。");
         return;
       }
-      document.getElementById("photoViewerTitle").innerText = title;
-      document.getElementById("photoViewerImg").src = imageSrc;
-      openModal("photoViewerModal");
+      if (imageSrc.startsWith("data:image")) {
+        document.getElementById("photoViewerTitle").innerText = title;
+        document.getElementById("photoViewerImg").src = imageSrc;
+        openModal("photoViewerModal");
+        return;
+      }
+
+      const gasUrl = getGasUrl();
+      const pin = getAccessPin();
+      if (!gasUrl || !pin) {
+        alert("請先設定資料庫網址並輸入登入密碼才能讀取雲端原圖。");
+        return;
+      }
+
+      showLoading("正在從雲端載入原始名片照片...");
+      try {
+        const res = await fetch(`${gasUrl}?action=getImage&ref=${encodeURIComponent(imageSrc)}&pin=${encodeURIComponent(pin)}`);
+        const json = await res.json();
+        if (json.status === "unauthorized") {
+          lockApp();
+          showLockScreen("登入密碼錯誤，請重新輸入");
+          return;
+        }
+        if (json.status === "success" && json.dataUrl) {
+          document.getElementById("photoViewerTitle").innerText = title;
+          document.getElementById("photoViewerImg").src = json.dataUrl;
+          openModal("photoViewerModal");
+        } else {
+          alert("無法取得原始名片照片，請確認 Google Drive 檔案是否仍存在。");
+        }
+      } catch (err) {
+        alert("讀取原圖發生錯誤：" + err.message);
+      } finally {
+        hideLoading();
+      }
     }
 
     function openBatchCaptureModal() {
@@ -952,6 +1152,11 @@
     }
 
     async function processBatchAndSaveDirectly() {
+      const pin = getAccessPin();
+      if (!pin) {
+        showLockScreen("請先輸入登入密碼");
+        return;
+      }
       const apiKey = getGeminiKey();
       if (!apiKey) {
         alert("⚠️ 請先點擊右上角「齒輪設定」貼上你的 Gemini API Key！");
@@ -962,6 +1167,7 @@
       const commonOccasion = document.getElementById("batch_occasion").value.trim();
       const commonTags = document.getElementById("batch_tags").value.trim();
       const cardsReadyToSave = [];
+      const localCardsForDisplay = [];
 
       const prompt = `你是一個精準的名片 OCR 與版面偵測助手。圖片中可能包含 1 張或多張並排的名片。
 請辨識圖片中「每一張」名片的文字資訊，並標出該張名片在整張圖片中的邊界框 box_2d（格式為 [ymin, xmin, ymax, xmax]，數值範圍 0 到 1000）。
@@ -1010,9 +1216,10 @@
               ? await cropCardByBoundingBox(imgUrl, c.box_2d)
               : imgUrl;
             const fastThumb = await makeFastStorageThumb(croppedRaw);
+            const cardId = "card_" + (Date.now() + i * 100 + j) + "_" + Math.floor(Math.random() * 1000);
 
-            cardsReadyToSave.push({
-              id: "card_" + (Date.now() + i * 100 + j) + "_" + Math.floor(Math.random() * 1000),
+            const baseObj = {
+              id: cardId,
               name: c.name || "未辨識姓名",
               company: c.company || "",
               personalTaxId: c.personalTaxId || "",
@@ -1025,7 +1232,17 @@
               address: c.address || "",
               occasion: commonOccasion || "",
               tags: [commonTags, c.tags].filter(Boolean).join(", "),
-              notes: "",
+              notes: ""
+            };
+
+            cardsReadyToSave.push({
+              ...baseObj,
+              imageUrl: "",
+              imageBase64: fastThumb
+            });
+
+            localCardsForDisplay.push({
+              ...baseObj,
               imageUrl: fastThumb
             });
           }
@@ -1036,21 +1253,24 @@
           return;
         }
 
-        allCards = [...cardsReadyToSave, ...allCards];
+        allCards = [...localCardsForDisplay, ...allCards];
         batchRawImages = [];
         closeModal("batchCaptureModal");
         renderTagFilters();
         renderCards();
 
+        const gasUrl = getGasUrl();
+        if (!gasUrl) return;
+
         const statusEl = document.getElementById("syncStatus");
         statusEl.innerText = "背景入庫中...";
         statusEl.className = "text-sm px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold";
 
-        fetch(getGasUrl(), {
+        fetch(gasUrl, {
           method: "POST",
           mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "batchDirectSave", data: cardsReadyToSave })
+          body: JSON.stringify({ action: "batchDirectSave", pin, data: cardsReadyToSave })
         })
         .then(() => {
           statusEl.innerText = "已同步";
@@ -1223,7 +1443,7 @@
       grid.innerHTML = filtered.map((c, idx) => {
         const phoneDisplay = [c.mobile, c.phone].filter(Boolean).join(" / ");
         const primaryDial = (c.mobile || c.phone || "").split("#")[0].trim();
-        const hasValidImage = !!(c.imageUrl && c.imageUrl.startsWith("data:image"));
+        const hasValidImage = !!(c.imageUrl && String(c.imageUrl).trim() !== "");
         const displayTax = c.personalTaxId || c.taxId || "未填寫";
 
         return `
@@ -1329,15 +1549,23 @@
     }
 
     async function submitExcelImport() {
+      const pin = getAccessPin();
+      if (!pin) {
+        showLockScreen("請先輸入登入密碼");
+        return;
+      }
       if (parsedExcelRows.length === 0) return;
+      const gasUrl = getGasUrl();
+      if (!gasUrl) return alert("請先設定 Google Apps Script 網址");
+
       const strategy = document.getElementById("dupStrategy").value;
       showLoading(`正在匯入 ${parsedExcelRows.length} 筆資料...`);
       try {
-        await fetch(getGasUrl(), {
+        await fetch(gasUrl, {
           method: "POST",
           mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "bulkImport", duplicateStrategy: strategy, data: parsedExcelRows })
+          body: JSON.stringify({ action: "bulkImport", pin, duplicateStrategy: strategy, data: parsedExcelRows })
         });
         alert(`已送出 ${parsedExcelRows.length} 筆資料至背景匯入，稍後可按重新同步確認。`);
         closeModal("excelModal");
