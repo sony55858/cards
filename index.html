@@ -10,169 +10,137 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
-    :root {
-      --moon-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 600'%3E%3Cdefs%3E%3CradialGradient id='moonGlow' cx='42%25' cy='38%25' r='55%25'%3E%3Cstop offset='0%25' stop-color='%23f4f4f5' stop-opacity='0.95'/%3E%3Cstop offset='68%25' stop-color='%23d4d4d8' stop-opacity='0.88'/%3E%3Cstop offset='94%25' stop-color='%2371717a' stop-opacity='0.78'/%3E%3Cstop offset='100%25' stop-color='%2309090b' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cfilter id='craterBlur'%3E%3CfeGaussianBlur stdDeviation='2.2'/%3E%3C/filter%3E%3C/defs%3E%3Crect width='600' height='600' fill='%23000000'/%3E%3Ccircle cx='300' cy='300' r='228' fill='url(%23moonGlow)'/%3E%3Cg filter='url(%23craterBlur)' opacity='0.34'%3E%3Cellipse cx='235' cy='230' rx='54' ry='42' fill='%2371717a'/%3E%3Cellipse cx='355' cy='215' rx='46' ry='34' fill='%2352525b'/%3E%3Cellipse cx='275' cy='355' rx='68' ry='48' fill='%2371717a'/%3E%3Cellipse cx='405' cy='325' rx='38' ry='52' fill='%2352525b'/%3E%3Ccircle cx='210' cy='325' r='22' fill='%2352525b'/%3E%3Ccircle cx='330' cy='275' r='16' fill='%23a1a1aa'/%3E%3Ccircle cx='380' cy='410' r='26' fill='%2371717a'/%3E%3Ccircle cx='250' cy='175' r='14' fill='%23a1a1aa'/%3E%3Ccircle cx='440' cy='250' r='15' fill='%2371717a'/%3E%3C/g%3E%3C/svg%3E");
-    }
-
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background-color: #000000;
-      color: #f4f4f5;
-      min-height: 100vh;
-      position: relative;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 17px;
+      background-color: #f8fafc;
+      color: #0f172a;
     }
-
-    /* 固定純黑夜空與月球背景，滑動列表時保持穩重層次 */
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      pointer-events: none;
-      background-color: #000000;
-      background-image:
-        radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.78) 65%),
-        var(--moon-svg);
-      background-repeat: no-repeat;
-      background-position: center 46%;
-      background-size: cover, min(92vw, 520px);
-    }
-
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-    /* 股票小工具風格深色霧面玻璃視窗與卡片 */
-    .stock-glass {
-      background: rgba(24, 24, 27, 0.74);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
-    }
-
-    .stock-card {
-      background: rgba(24, 24, 27, 0.76);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.13);
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
-    }
-
-    .stock-card:hover {
-      border-color: rgba(255, 255, 255, 0.24);
-      background: rgba(30, 30, 35, 0.82);
-    }
-
-    .stock-divider {
-      border-top: 1px solid rgba(255, 255, 255, 0.09);
+    .voice-listening {
+      background-color: #fee2e2 !important;
+      color: #dc2626 !important;
+      border-color: #fca5a5 !important;
+      animation: pulse 1.2s infinite;
     }
   </style>
 </head>
-<body class="pb-24">
+<body class="bg-slate-50 text-slate-900 pb-28">
 
   <!-- 頂部導航列 -->
-  <header class="sticky top-0 z-30 stock-glass border-b border-white/10 px-4 py-3">
-    <div class="max-w-4xl mx-auto flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
-        <h1 class="font-bold text-lg text-white tracking-tight">AI 智慧名片庫</h1>
-        <span id="syncStatus" class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 font-medium">準備就緒</span>
+  <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3.5 shadow-sm">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="bg-indigo-600 text-white p-2 rounded-xl shrink-0">
+          <i data-lucide="contact-2" class="w-6 h-6"></i>
+        </div>
+        <h1 class="font-bold text-xl text-slate-900 truncate">AI 智慧名片庫</h1>
+        <span id="syncStatus" class="text-sm px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold shrink-0">準備就緒</span>
       </div>
-      <div class="flex items-center gap-1.5">
-        <button onclick="fetchCards()" title="重新同步" class="p-2 text-zinc-300 hover:text-white hover:bg-white/10 rounded-lg transition">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="fetchCards()" title="重新同步" class="p-2.5 text-slate-700 hover:bg-slate-100 rounded-xl">
           <i data-lucide="refresh-cw" class="w-5 h-5"></i>
         </button>
-        <button onclick="openModal('settingsModal')" title="API 設定" class="p-2 text-zinc-300 hover:text-white hover:bg-white/10 rounded-lg relative transition">
+        <button onclick="openModal('settingsModal')" title="API 設定" class="p-2.5 text-slate-700 hover:bg-slate-100 rounded-xl relative">
           <i data-lucide="settings" class="w-5 h-5"></i>
-          <span id="keyAlertDot" class="hidden absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-rose-500 rounded-full animate-pulse"></span>
+          <span id="keyAlertDot" class="hidden absolute top-1.5 right-1.5 w-3 h-3 bg-rose-500 rounded-full animate-pulse"></span>
         </button>
       </div>
     </div>
 
-    <!-- 多維度模糊搜尋框 -->
+    <!-- 多維度模糊搜尋框 + 中文語音輸入 -->
     <div class="max-w-4xl mx-auto mt-3">
-      <div class="relative">
-        <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-3"></i>
-        <input type="text" id="searchInput" oninput="renderCards()"
-          placeholder="搜尋姓名、公司、統編、職稱、電話、Email、場合或標籤..."
-          class="w-full pl-10 pr-9 py-2 bg-zinc-950/75 text-white placeholder-zinc-500 border border-white/12 focus:border-zinc-400 rounded-xl text-sm outline-none transition" />
-        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-2.5 text-zinc-400 hover:text-white">
-          <i data-lucide="x-circle" class="w-4 h-4"></i>
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-3.5 top-3"></i>
+          <input type="text" id="searchInput" oninput="renderCards()"
+            placeholder="搜尋公司、人名、職位、統編、電話、Email、場合或標籤..."
+            class="w-full pl-11 pr-10 py-2.5 bg-slate-100 border border-slate-200 focus:bg-white focus:border-indigo-500 rounded-xl text-base outline-none transition" />
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-3 text-slate-400 hover:text-slate-600">
+            <i data-lucide="x-circle" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <button id="searchVoiceBtn" type="button" onclick="toggleVoiceInput('searchInput', 'searchVoiceBtn', true)"
+          title="中文語音查詢"
+          class="px-3.5 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-sm font-bold flex items-center gap-1.5 shrink-0">
+          <i data-lucide="mic" class="w-5 h-5"></i>
+          <span>語音</span>
         </button>
       </div>
-      <div id="tagFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar mt-2.5 pb-0.5"></div>
+      <div id="tagFilterBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar mt-3 pb-0.5"></div>
     </div>
   </header>
 
   <!-- 主內容區 -->
   <main class="max-w-4xl mx-auto px-4 pt-4">
-    <div class="flex justify-between items-center mb-3 text-xs text-zinc-300/90 font-medium">
+    <div class="flex justify-between items-center mb-3.5 text-sm text-slate-600 font-medium">
       <span id="cardCountText">載入中...</span>
-      <button onclick="exportExcel()" class="flex items-center gap-1 text-emerald-300 hover:text-emerald-200 hover:underline font-semibold">
-        <i data-lucide="download" class="w-3.5 h-3.5"></i> 匯出 Excel
+      <button onclick="exportExcel()" class="flex items-center gap-1.5 text-indigo-600 hover:underline font-bold text-sm">
+        <i data-lucide="download" class="w-4 h-4"></i> 匯出 Excel
       </button>
     </div>
-    <div id="cardGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+    <div id="cardGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
   </main>
 
   <!-- 底部固定功能列 -->
-  <nav class="fixed bottom-0 inset-x-0 z-30 stock-glass border-t border-white/12 px-2 py-2">
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-2.5 shadow-lg">
     <div class="max-w-4xl mx-auto grid grid-cols-4 gap-1 text-center">
-      <label class="flex flex-col items-center justify-center py-1 text-zinc-200 hover:text-white cursor-pointer hover:bg-white/10 rounded-xl transition">
-        <i data-lucide="camera" class="w-5 h-5 mb-0.5 text-emerald-400"></i>
-        <span class="text-[11px] font-semibold">單張拍照</span>
+      <label class="flex flex-col items-center justify-center py-1.5 text-indigo-600 cursor-pointer hover:bg-indigo-50 rounded-xl">
+        <i data-lucide="camera" class="w-6 h-6 mb-0.5"></i>
+        <span class="text-xs font-bold">單張拍照</span>
         <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleSingleImageSelect(event)" />
       </label>
 
-      <button onclick="openBatchCaptureModal()" class="flex flex-col items-center justify-center py-1 text-zinc-200 hover:text-white hover:bg-white/10 rounded-xl transition">
-        <i data-lucide="layers" class="w-5 h-5 mb-0.5 text-sky-400"></i>
-        <span class="text-[11px] font-semibold">多張直接入庫</span>
+      <button onclick="openBatchCaptureModal()" class="flex flex-col items-center justify-center py-1.5 text-violet-600 hover:bg-violet-50 rounded-xl">
+        <i data-lucide="layers" class="w-6 h-6 mb-0.5"></i>
+        <span class="text-xs font-bold">多張直接入庫</span>
       </button>
 
-      <button onclick="openModal('excelModal')" class="flex flex-col items-center justify-center py-1 text-zinc-200 hover:text-white hover:bg-white/10 rounded-xl transition">
-        <i data-lucide="file-spreadsheet" class="w-5 h-5 mb-0.5 text-amber-300"></i>
-        <span class="text-[11px] font-medium">Excel 匯入</span>
+      <button onclick="openModal('excelModal')" class="flex flex-col items-center justify-center py-1.5 text-slate-700 hover:bg-slate-100 rounded-xl">
+        <i data-lucide="file-spreadsheet" class="w-6 h-6 mb-0.5"></i>
+        <span class="text-xs font-semibold">Excel 匯入</span>
       </button>
 
-      <button onclick="openModal('aiModal')" class="flex flex-col items-center justify-center py-1 text-zinc-200 hover:text-white hover:bg-white/10 rounded-xl transition">
-        <i data-lucide="sparkles" class="w-5 h-5 mb-0.5 text-rose-400"></i>
-        <span class="text-[11px] font-semibold">AI 分析</span>
+      <button onclick="openModal('aiModal')" class="flex flex-col items-center justify-center py-1.5 text-amber-600 hover:bg-amber-50 rounded-xl">
+        <i data-lucide="sparkles" class="w-6 h-6 mb-0.5"></i>
+        <span class="text-xs font-bold">AI 分析</span>
       </button>
     </div>
   </nav>
 
   <!-- ==================== 彈窗 A：多張連拍 / 合照直接入庫 ==================== -->
-  <div id="batchCaptureModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-end md:items-center justify-center">
-    <div class="stock-glass w-full max-w-lg rounded-t-2xl md:rounded-2xl max-h-[90vh] flex flex-col shadow-2xl">
-      <div class="px-5 py-3.5 border-b border-white/10 flex justify-between items-center">
+  <div id="batchCaptureModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-end md:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-2xl md:rounded-2xl max-h-[90vh] flex flex-col shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex justify-between items-center bg-violet-50/70 rounded-t-2xl">
         <div class="flex items-center gap-2">
-          <i data-lucide="layers" class="w-5 h-5 text-sky-400"></i>
-          <h3 class="font-bold text-base text-white">多張名片辨識（自動裁切＋直接入庫）</h3>
+          <i data-lucide="layers" class="w-5 h-5 text-violet-600"></i>
+          <h3 class="font-bold text-lg text-slate-900">多張名片辨識（自動裁切＋直接入庫）</h3>
         </div>
-        <button onclick="closeModal('batchCaptureModal')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button onclick="closeModal('batchCaptureModal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-6 h-6"></i></button>
       </div>
 
-      <div class="p-4 overflow-y-auto flex-1 space-y-4 text-sm">
-        <p class="text-xs text-zinc-300 leading-relaxed bg-zinc-950/60 border border-white/10 p-2.5 rounded-lg">
+      <div class="p-4 overflow-y-auto flex-1 space-y-4 text-base">
+        <p class="text-sm text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-xl">
           ⚡ 支援<b>連續拍多張</b>、<b>相簿多選</b>，或將 <b>3～4 張名片並排拍在同一張照片裡</b>。AI 會自動把每張名片獨立裁切存檔，並<b>直接寫入資料庫</b>。
         </p>
 
-        <div class="bg-zinc-950/50 border border-white/10 p-3 rounded-xl space-y-2.5">
-          <div class="text-xs font-bold text-zinc-200">✨ 批量套用共用欄位（選填）</div>
+        <div class="bg-indigo-50/50 border border-indigo-100 p-3.5 rounded-xl space-y-2.5">
+          <div class="text-sm font-bold text-indigo-800">✨ 批量套用共用欄位（選填）</div>
           <input id="batch_occasion" type="text" placeholder="共同認識場合（例如：2026 台北電腦展）"
-            class="w-full border border-white/12 bg-zinc-900 text-white rounded-lg px-3 py-1.5 text-xs outline-none focus:border-zinc-400" />
+            class="w-full border border-indigo-200 bg-white rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-500" />
           <input id="batch_tags" type="text" placeholder="共同標籤（例如：#潛在客戶, #展會認識）"
-            class="w-full border border-white/12 bg-zinc-900 text-white rounded-lg px-3 py-1.5 text-xs outline-none focus:border-zinc-400" />
+            class="w-full border border-indigo-200 bg-white rounded-lg px-3 py-2 text-sm outline-none focus:border-indigo-500" />
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
-          <label class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs cursor-pointer shadow">
+          <label class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold text-sm cursor-pointer shadow-sm">
             <i data-lucide="camera" class="w-4 h-4"></i>
             <span>拍一張加入清單</span>
             <input type="file" accept="image/*" capture="environment" class="hidden" onchange="addBatchImages(event)" />
           </label>
 
-          <label class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white border border-white/15 font-bold text-xs cursor-pointer">
+          <label class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl bg-violet-100 hover:bg-violet-200 text-violet-800 font-bold text-sm cursor-pointer">
             <i data-lucide="images" class="w-4 h-4"></i>
             <span>相簿多選照片</span>
             <input type="file" accept="image/*" multiple class="hidden" onchange="addBatchImages(event)" />
@@ -181,20 +149,20 @@
 
         <div>
           <div class="flex justify-between items-center mb-2">
-            <span id="batchQueueCount" class="text-xs font-bold text-zinc-200">待處理照片：0 張</span>
-            <button onclick="clearBatchImages()" class="text-xs text-rose-400 hover:underline">清空全部</button>
+            <span id="batchQueueCount" class="text-sm font-bold text-slate-700">待處理照片：0 張</span>
+            <button onclick="clearBatchImages()" class="text-sm text-rose-500 hover:underline font-medium">清空全部</button>
           </div>
-          <div id="batchThumbGrid" class="grid grid-cols-3 gap-2 min-h-[90px] bg-zinc-950/60 border border-dashed border-white/15 rounded-xl p-2.5">
-            <div class="col-span-full flex items-center justify-center text-xs text-zinc-500">
+          <div id="batchThumbGrid" class="grid grid-cols-3 gap-2 min-h-[90px] bg-slate-50 border border-dashed border-slate-300 rounded-xl p-2.5">
+            <div class="col-span-full flex items-center justify-center text-sm text-slate-400">
               尚未加入照片，請點擊上方按鈕拍照或多選照片
             </div>
           </div>
         </div>
       </div>
 
-      <div class="px-5 py-3.5 border-t border-white/10">
+      <div class="px-5 py-3.5 border-t border-slate-200">
         <button id="startBatchAiBtn" onclick="processBatchAndSaveDirectly()" disabled
-          class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2">
+          class="w-full py-3 rounded-xl bg-violet-600 disabled:bg-slate-300 text-white font-bold text-base flex items-center justify-center gap-2">
           <i data-lucide="zap" class="w-4 h-4"></i>
           <span>開始 AI 辨識並直接全部入庫</span>
         </button>
@@ -203,36 +171,36 @@
   </div>
 
   <!-- ==================== 彈窗 1：單張圖片裁切 ==================== -->
-  <div id="cropModal" class="hidden fixed inset-0 z-50 bg-black/90 flex flex-col justify-between p-4">
+  <div id="cropModal" class="hidden fixed inset-0 z-50 bg-black/85 flex flex-col justify-between p-4">
     <div class="flex justify-between items-center text-white">
-      <h3 class="font-bold">框選名片範圍（將同時保存為原始圖檔）</h3>
+      <h3 class="font-bold text-lg">框選名片範圍（將同時保存為原始圖檔）</h3>
       <button onclick="closeModal('cropModal')" class="p-1"><i data-lucide="x" class="w-6 h-6"></i></button>
     </div>
-    <div class="flex-1 my-4 flex items-center justify-center overflow-hidden bg-black rounded-xl border border-white/10">
+    <div class="flex-1 my-4 flex items-center justify-center overflow-hidden bg-black rounded-xl">
       <img id="cropImage" class="max-h-[65vh] max-w-full" />
     </div>
     <div class="flex gap-3">
-      <button onclick="skipCropAndRecognize()" class="flex-1 py-3 rounded-xl bg-zinc-800 text-zinc-200 border border-white/15 font-medium text-sm">
+      <button onclick="skipCropAndRecognize()" class="flex-1 py-3 rounded-xl bg-slate-700 text-white font-semibold text-base">
         直接辨識原圖
       </button>
-      <button onclick="confirmCropAndRecognize()" class="flex-1 py-3 rounded-xl bg-emerald-500 text-zinc-950 font-bold text-sm flex items-center justify-center gap-1.5">
+      <button onclick="confirmCropAndRecognize()" class="flex-1 py-3 rounded-xl bg-indigo-600 text-white font-bold text-base flex items-center justify-center gap-1.5">
         <i data-lucide="scan-line" class="w-4 h-4"></i> 裁切並 AI 辨識
       </button>
     </div>
   </div>
 
   <!-- ==================== 彈窗 2：單張確認與編輯表單 ==================== -->
-  <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-end md:items-center justify-center">
-    <div class="stock-glass w-full max-w-lg rounded-t-2xl md:rounded-2xl max-h-[92vh] flex flex-col shadow-2xl">
-      <div class="px-5 py-3.5 border-b border-white/10 flex justify-between items-center">
-        <h3 id="editModalTitle" class="font-bold text-base text-white">確認名片資訊</h3>
-        <button onclick="closeModal('editModal')" class="text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end md:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-2xl md:rounded-2xl max-h-[92vh] flex flex-col shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex justify-between items-center">
+        <h3 id="editModalTitle" class="font-bold text-lg text-slate-900">確認名片資訊</h3>
+        <button onclick="closeModal('editModal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-6 h-6"></i></button>
       </div>
 
-      <div class="p-5 overflow-y-auto space-y-3.5 text-sm">
-        <div id="previewImgBox" class="hidden bg-zinc-950/70 border border-white/10 rounded-xl p-2 text-center">
+      <div class="p-5 overflow-y-auto space-y-3.5 text-base">
+        <div id="previewImgBox" class="hidden bg-slate-100 rounded-xl p-2 text-center">
           <img id="cardPreviewImg" class="max-h-40 mx-auto rounded-lg shadow-sm cursor-pointer" onclick="openOriginalPhotoModal(this.src)" />
-          <p class="text-[11px] text-zinc-400 mt-1">名片原始照片（點擊可放大查看）</p>
+          <p class="text-xs text-slate-500 mt-1">名片原始照片（點擊可放大查看）</p>
         </div>
 
         <input type="hidden" id="f_id" />
@@ -240,134 +208,83 @@
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <div class="flex items-center justify-between mb-1">
-              <label class="text-xs font-semibold text-zinc-300">姓名 *</label>
-              <button type="button" onclick="copyFieldValue('f_name', '姓名')" class="text-[11px] text-emerald-300 hover:text-emerald-200 flex items-center gap-0.5">
-                <i data-lucide="copy" class="w-3 h-3"></i> 複製
-              </button>
-            </div>
-            <input id="f_name" type="text" class="w-full border border-white/12 bg-zinc-950/75 text-white rounded-lg px-3 py-2 focus:border-zinc-400 outline-none" />
+            <label class="block text-sm font-bold text-slate-700 mb-1">公司名稱</label>
+            <input id="f_company" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-base focus:border-indigo-500 outline-none" />
           </div>
           <div>
-            <div class="flex items-center justify-between mb-1">
-              <label class="text-xs font-semibold text-zinc-300">職稱</label>
-              <button type="button" onclick="copyFieldValue('f_title', '職稱')" class="text-[11px] text-emerald-300 hover:text-emerald-200 flex items-center gap-0.5">
-                <i data-lucide="copy" class="w-3 h-3"></i> 複製
-              </button>
-            </div>
-            <input id="f_title" type="text" class="w-full border border-white/12 bg-zinc-950/75 text-white rounded-lg px-3 py-2 focus:border-zinc-400 outline-none" />
+            <label class="block text-sm font-bold text-slate-700 mb-1">個人統編</label>
+            <input id="f_personalTaxId" type="text" maxlength="12" placeholder="個人/名片統編" class="w-full border border-slate-300 font-mono rounded-lg px-3 py-2 text-base focus:border-indigo-500 outline-none" />
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <div class="flex items-center justify-between mb-1">
-              <label class="text-xs font-semibold text-zinc-300">公司名稱</label>
-              <button type="button" onclick="copyFieldValue('f_company', '公司名稱')" class="text-[11px] text-emerald-300 hover:text-emerald-200 flex items-center gap-0.5">
-                <i data-lucide="copy" class="w-3 h-3"></i> 複製
-              </button>
-            </div>
-            <input id="f_company" type="text" class="w-full border border-white/12 bg-zinc-950/75 text-white rounded-lg px-3 py-2 focus:border-zinc-400 outline-none" />
+            <label class="block text-sm font-bold text-slate-700 mb-1">人名 *</label>
+            <input id="f_name" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-base focus:border-indigo-500 outline-none" />
           </div>
           <div>
-            <div class="flex items-center justify-between mb-1">
-              <label class="text-xs font-semibold text-zinc-300">統一編號</label>
-              <button type="button" onclick="copyFieldValue('f_taxId', '統一編號')" class="text-[11px] text-emerald-300 hover:text-emerald-200 flex items-center gap-0.5">
-                <i data-lucide="copy" class="w-3 h-3"></i> 複製
-              </button>
-            </div>
-            <input id="f_taxId" type="text" maxlength="10" placeholder="8碼統編" class="w-full border border-white/12 bg-zinc-950/75 text-white font-mono rounded-lg px-3 py-2 focus:border-zinc-400 outline-none" />
+            <label class="block text-sm font-bold text-slate-700 mb-1">職位 / 職務</label>
+            <input id="f_title" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-base focus:border-indigo-500 outline-none" />
           </div>
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="text-xs font-semibold text-zinc-300">部門</label>
-            <button type="button" onclick="copyFieldValue('f_department', '部門')" class="text-[11px] text-emerald-300 hover:text-emerald-200 flex items-center gap-0.5">
-              <i data-lucide="copy" class="w-3 h-3"></i> 複製
-            </button>
-          </div>
-          <input id="f_department" type="text" class="w-full border border-white/12 bg-zinc-950/75 text-white rounded-lg px-3 py-2 focus:border-zinc-400 outline-none" />
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <div class="flex items-center justify-between mb-1">
-              <label class="text-xs font-semibold text-zinc-300">手機號碼</label>
-              <button type="button" onclick="copyFieldValue('f_mobile', '手機號碼')" class="text-[11px] text-emerald-300 hover:text-emerald-200 flex items-center gap-0.5">
-                <i data-lucide="copy" class="w-3 h-3"></i> 複製
-              </button>
-            </div>
-            <input id="f_mobile" type="tel" class="w-full border border-white/12 bg-zinc-950/75 text-white rounded-lg px-3 py-2 focus:border-zinc-400 outline-none" />
+            <label class="block text-sm font-bold text-slate-700 mb-1">公司統編</label>
+            <input id="f_taxId" type="text" maxlength="12" placeholder="8碼統編" class="w-full border border-slate-300 font-mono rounded-lg px-3 py-2 text-base focus:border-indigo-500 outline-none" />
           </div>
           <div>
-            <div class="flex items-center justify-between mb-1">
-              <label class="text-xs font-semibold text-zinc-300">公司電話 / 分機</label>
-              <button type="button" onclick="copyFieldValue('f_phone', '公司電話')" class="text-[11px] text-emerald-300 hover:text-emerald-200 flex items-center gap-0.5">
-                <i data-lucide="copy" class="w-3 h-3"></i> 複製
-              </button>
-            </div>
-            <input id="f_phone" type="text" class="w-full border border-white/12 bg-zinc-950/75 text-white rounded-lg px-3 py-2 focus:border-zinc-400 outline-none" />
+            <label class="block text-sm font-bold text-slate-700 mb-1">部門</label>
+            <input id="f_department" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-base focus:border-indigo-500 outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1">手機號碼</label>
+            <input id="f_mobile" type="tel" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-base focus:border-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1">公司電話 / 分機</label>
+            <input id="f_phone" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-base focus:border-indigo-500 outline-none" />
           </div>
         </div>
 
         <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="text-xs font-semibold text-zinc-300">Email</label>
-            <button type="button" onclick="copyFieldValue('f_email', 'Email')" class="text-[11px] text-emerald-300 hover:text-emerald-200 flex items-center gap-0.5">
-              <i data-lucide="copy" class="w-3 h-3"></i> 複製
-            </button>
-          </div>
-          <input id="f_email" type="email" class="w-full border border-white/12 bg-zinc-950/75 text-white rounded-lg px-3 py-2 focus:border-zinc-400 outline-none" />
+          <label class="block text-sm font-bold text-slate-700 mb-1">Email</label>
+          <input id="f_email" type="email" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-base focus:border-indigo-500 outline-none" />
         </div>
 
         <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="text-xs font-semibold text-zinc-300">公司地址</label>
-            <button type="button" onclick="copyFieldValue('f_address', '公司地址')" class="text-[11px] text-emerald-300 hover:text-emerald-200 flex items-center gap-0.5">
-              <i data-lucide="copy" class="w-3 h-3"></i> 複製
-            </button>
-          </div>
-          <input id="f_address" type="text" class="w-full border border-white/12 bg-zinc-950/75 text-white rounded-lg px-3 py-2 focus:border-zinc-400 outline-none" />
+          <label class="block text-sm font-bold text-slate-700 mb-1">公司地址</label>
+          <input id="f_address" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-base focus:border-indigo-500 outline-none" />
         </div>
 
-        <div class="pt-2 stock-divider">
-          <div class="flex items-center justify-between mb-1">
-            <label class="text-xs font-bold text-zinc-200">📍 認識場合</label>
-            <button type="button" onclick="copyFieldValue('f_occasion', '認識場合')" class="text-[11px] text-emerald-300 hover:text-emerald-200 flex items-center gap-0.5">
-              <i data-lucide="copy" class="w-3 h-3"></i> 複製
-            </button>
-          </div>
-          <input id="f_occasion" type="text" class="w-full border border-white/12 bg-zinc-900 text-white rounded-lg px-3 py-2 focus:border-zinc-400 outline-none" />
+        <div class="pt-2 border-t border-slate-100">
+          <label class="block text-sm font-bold text-indigo-700 mb-1">📍 認識場合</label>
+          <input id="f_occasion" type="text" class="w-full border border-indigo-200 bg-indigo-50/40 rounded-lg px-3 py-2 text-base focus:border-indigo-500 outline-none" />
         </div>
 
         <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="text-xs font-bold text-zinc-200">🏷️ 自訂標籤</label>
-            <button type="button" onclick="copyFieldValue('f_tags', '自訂標籤')" class="text-[11px] text-emerald-300 hover:text-emerald-200 flex items-center gap-0.5">
-              <i data-lucide="copy" class="w-3 h-3"></i> 複製
-            </button>
-          </div>
-          <input id="f_tags" type="text" class="w-full border border-white/12 bg-zinc-900 text-white rounded-lg px-3 py-2 focus:border-zinc-400 outline-none" />
+          <label class="block text-sm font-bold text-indigo-700 mb-1">🏷️ 自訂標籤</label>
+          <input id="f_tags" type="text" class="w-full border border-indigo-200 bg-indigo-50/40 rounded-lg px-3 py-2 text-base focus:border-indigo-500 outline-none" />
         </div>
 
         <div>
-          <div class="flex items-center justify-between mb-1">
-            <label class="text-xs font-semibold text-zinc-300">📝 備註細節</label>
-            <button type="button" onclick="copyFieldValue('f_notes', '備註細節')" class="text-[11px] text-emerald-300 hover:text-emerald-200 flex items-center gap-0.5">
-              <i data-lucide="copy" class="w-3 h-3"></i> 複製
-            </button>
-          </div>
-          <textarea id="f_notes" rows="2" class="w-full border border-white/12 bg-zinc-950/75 text-white rounded-lg px-3 py-2 focus:border-zinc-400 outline-none"></textarea>
+          <label class="block text-sm font-bold text-slate-700 mb-1">📝 備註細節</label>
+          <textarea id="f_notes" rows="2" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-base focus:border-indigo-500 outline-none"></textarea>
         </div>
       </div>
 
-      <div class="px-5 py-3.5 border-t border-white/10 flex gap-2">
-        <button id="deleteCardBtn" onclick="deleteCurrentContactFromModal()" class="hidden px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm">
-          刪除聯絡人
+      <div class="px-5 py-3.5 border-t border-slate-200 flex items-center gap-2">
+        <button id="deleteCardBtn" onclick="deleteCurrentContactFromModal()" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shrink-0">
+          刪除
         </button>
-        <button onclick="saveCard()" id="saveCardBtn" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm">
-          確認並儲存
+        <button onclick="saveCard()" id="saveCardBtn" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base">
+          儲存
+        </button>
+        <button type="button" onclick="copyAllFormContent()" class="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-sm flex items-center gap-1.5 shrink-0">
+          <i data-lucide="copy" class="w-4 h-4"></i> 複製全部
         </button>
       </div>
     </div>
@@ -376,114 +293,120 @@
   <!-- ==================== 彈窗：原始名片照片檢視器 ==================== -->
   <div id="photoViewerModal" onclick="closeModal('photoViewerModal')" class="hidden fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4">
     <div class="w-full max-w-2xl flex justify-between items-center text-white mb-3">
-      <span id="photoViewerTitle" class="font-bold text-sm">原始名片照片</span>
+      <span id="photoViewerTitle" class="font-bold text-base">原始名片照片</span>
       <button onclick="closeModal('photoViewerModal')" class="p-1.5 bg-white/10 rounded-full"><i data-lucide="x" class="w-5 h-5"></i></button>
     </div>
     <img id="photoViewerImg" onclick="event.stopPropagation()" class="max-h-[80vh] max-w-full rounded-xl shadow-2xl border border-white/20" />
-    <p class="text-xs text-zinc-400 mt-3">點擊任意空白處關閉預覽</p>
+    <p class="text-sm text-slate-300 mt-3">點擊任意空白處關閉預覽</p>
   </div>
 
   <!-- ==================== 彈窗 3：Excel 批量匯入 ==================== -->
-  <div id="excelModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-4">
-    <div class="stock-glass w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4">
+  <div id="excelModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4">
       <div class="flex justify-between items-center">
-        <h3 class="font-bold text-base text-white">Excel / CSV 批量匯入</h3>
-        <button onclick="closeModal('excelModal')" class="text-zinc-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <h3 class="font-bold text-lg">Excel / CSV 批量匯入</h3>
+        <button onclick="closeModal('excelModal')" class="text-slate-400"><i data-lucide="x" class="w-6 h-6"></i></button>
       </div>
-      <div class="border-2 border-dashed border-white/15 bg-zinc-950/50 rounded-xl p-6 text-center hover:border-white/30 transition">
+      <div class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center hover:border-indigo-400 transition">
         <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event)" class="hidden" />
         <label for="excelFileInput" class="cursor-pointer flex flex-col items-center">
-          <i data-lucide="upload-cloud" class="w-8 h-8 text-emerald-400 mb-2"></i>
-          <span class="text-sm font-semibold text-zinc-200">點擊選擇 Excel 檔案</span>
+          <i data-lucide="upload-cloud" class="w-8 h-8 text-indigo-500 mb-2"></i>
+          <span class="text-base font-semibold text-slate-700">點擊選擇 Excel 檔案</span>
         </label>
       </div>
-      <div class="flex items-center justify-between text-xs bg-zinc-950/60 border border-white/10 p-3 rounded-lg">
-        <span class="font-medium text-zinc-300">重複電話/Email 處理方式：</span>
-        <select id="dupStrategy" class="border border-white/15 rounded px-2 py-1 bg-zinc-900 text-white">
+      <div class="flex items-center justify-between text-sm bg-slate-50 p-3 rounded-lg">
+        <span class="font-medium text-slate-700">重複電話/Email 處理方式：</span>
+        <select id="dupStrategy" class="border border-slate-300 rounded px-2 py-1.5 bg-white text-sm">
           <option value="skip">略過不匯入</option>
           <option value="overwrite">覆蓋更新舊資料</option>
         </select>
       </div>
-      <div id="excelPreviewStatus" class="hidden text-xs text-emerald-300 bg-emerald-500/15 border border-emerald-400/25 p-3 rounded-lg font-medium"></div>
+      <div id="excelPreviewStatus" class="hidden text-sm text-indigo-700 bg-indigo-50 p-3 rounded-lg font-medium"></div>
       <button id="confirmExcelBtn" onclick="submitExcelImport()" disabled
-        class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:bg-zinc-800 disabled:text-zinc-500 text-zinc-950 font-bold text-sm">
+        class="w-full py-2.5 rounded-xl bg-indigo-600 disabled:bg-slate-300 text-white font-bold text-base">
         開始批量匯入
       </button>
     </div>
   </div>
 
   <!-- ==================== 彈窗 4：AI 人脈智慧分析 ==================== -->
-  <div id="aiModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-end md:items-center justify-center">
-    <div class="stock-glass w-full max-w-2xl rounded-t-2xl md:rounded-2xl max-h-[88vh] flex flex-col shadow-2xl">
-      <div class="px-5 py-3.5 border-b border-white/10 flex justify-between items-center">
+  <div id="aiModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end md:items-center justify-center">
+    <div class="bg-white w-full max-w-2xl rounded-t-2xl md:rounded-2xl max-h-[88vh] flex flex-col shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex justify-between items-center bg-amber-50/60 rounded-t-2xl">
         <div class="flex items-center gap-2">
-          <i data-lucide="sparkles" class="w-5 h-5 text-emerald-400"></i>
-          <h3 class="font-bold text-base text-white">AI 人脈情報與數據分析</h3>
+          <i data-lucide="sparkles" class="w-5 h-5 text-amber-500"></i>
+          <h3 class="font-bold text-lg text-slate-900">AI 人脈情報與數據分析</h3>
         </div>
-        <button onclick="closeModal('aiModal')" class="text-zinc-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button onclick="closeModal('aiModal')" class="text-slate-400"><i data-lucide="x" class="w-6 h-6"></i></button>
       </div>
 
-      <div class="p-4 overflow-y-auto flex-1 space-y-3 text-sm">
+      <div class="p-4 overflow-y-auto flex-1 space-y-3 text-base">
         <div class="flex flex-wrap gap-1.5">
           <button onclick="runAiAnalysis('請統計我目前所有名片的產業分布、職級結構與標籤比例，給出人脈經營建議。')"
-            class="text-xs bg-white/10 hover:bg-white/15 text-zinc-200 border border-white/12 px-2.5 py-1.5 rounded-lg font-medium">
+            class="text-sm bg-amber-100/80 hover:bg-amber-200 text-amber-900 px-3 py-1.5 rounded-lg font-semibold">
             📊 人脈結構總體分析
           </button>
           <button onclick="runAiAnalysis('請幫我找出所有「採購、經理、總監、副總、執行長」等決策層名單，並依公司整理。')"
-            class="text-xs bg-white/10 hover:bg-white/15 text-zinc-200 border border-white/12 px-2.5 py-1.5 rounded-lg font-medium">
+            class="text-sm bg-amber-100/80 hover:bg-amber-200 text-amber-900 px-3 py-1.5 rounded-lg font-semibold">
             🎯 篩選高階決策者
           </button>
           <button onclick="runAiAnalysis('根據我的名片備註與認識場合，列出最應該優先跟進的 5 位對象，並各自擬一段簡短的問候訊息。')"
-            class="text-xs bg-white/10 hover:bg-white/15 text-zinc-200 border border-white/12 px-2.5 py-1.5 rounded-lg font-medium">
+            class="text-sm bg-amber-100/80 hover:bg-amber-200 text-amber-900 px-3 py-1.5 rounded-lg font-semibold">
             ✉️ 優先跟進與破冰建議
           </button>
         </div>
 
-        <div class="flex gap-2">
-          <input id="aiPromptInput" type="text" placeholder="輸入問題，例如：找出在電腦展認識的科技業聯絡人..."
-            class="flex-1 border border-white/12 bg-zinc-950/75 text-white rounded-xl px-3.5 py-2 text-sm focus:border-zinc-400 outline-none" />
-          <button onclick="runAiAnalysis()" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold rounded-xl text-sm whitespace-nowrap">
+        <div class="flex items-center gap-2">
+          <input id="aiPromptInput" type="text" placeholder="輸入或用語音說出問題，例如：找出在電腦展認識的科技業聯絡人..."
+            class="flex-1 border border-slate-300 rounded-xl px-3.5 py-2.5 text-base focus:border-amber-500 outline-none" />
+          <button id="aiVoiceBtn" type="button" onclick="toggleVoiceInput('aiPromptInput', 'aiVoiceBtn', false)"
+            title="中文語音提問"
+            class="px-3 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-xl text-sm font-bold flex items-center gap-1 shrink-0">
+            <i data-lucide="mic" class="w-5 h-5"></i>
+            <span>語音</span>
+          </button>
+          <button onclick="runAiAnalysis()" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-sm whitespace-nowrap">
             分析
           </button>
-          <button onclick="clearAiAnalysis()" class="px-3.5 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/12 font-semibold rounded-xl text-sm whitespace-nowrap">
+          <button onclick="clearAiAnalysis()" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm whitespace-nowrap">
             清除
           </button>
         </div>
 
-        <div id="aiResultBox" class="bg-zinc-950/75 border border-white/10 rounded-xl p-4 min-h-[180px] whitespace-pre-wrap text-zinc-200 leading-relaxed">
-          點擊上方快捷分析按鈕，或輸入任何問題，AI 將即時分析你名片庫中的所有資料。
+        <div id="aiResultBox" class="bg-slate-50 border border-slate-200 rounded-xl p-4 min-h-[180px] whitespace-pre-wrap text-slate-800 leading-relaxed text-base">
+          點擊上方快捷分析按鈕，或輸入/用語音說出任何問題，AI 將即時分析你名片庫中的所有資料。
         </div>
       </div>
     </div>
   </div>
 
   <!-- ==================== 彈窗 5：API 與資料庫設定 ==================== -->
-  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-[2px] flex items-center justify-center p-4">
-    <div class="stock-glass w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4 text-sm">
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4 text-base">
       <div class="flex justify-between items-center">
-        <h3 class="font-bold text-base text-white">系統連線設定</h3>
-        <button onclick="closeModal('settingsModal')" class="text-zinc-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <h3 class="font-bold text-lg">系統連線設定</h3>
+        <button onclick="closeModal('settingsModal')" class="text-slate-400"><i data-lucide="x" class="w-6 h-6"></i></button>
       </div>
       <div>
-        <label class="block text-xs font-bold text-zinc-300 mb-1">Google Apps Script 資料庫網址</label>
-        <input id="cfg_gasUrl" type="text" class="w-full border border-white/12 rounded-lg px-3 py-2 text-xs font-mono bg-zinc-950/75 text-zinc-200" />
+        <label class="block text-sm font-bold text-slate-700 mb-1">Google Apps Script 資料庫網址</label>
+        <input id="cfg_gasUrl" type="text" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono bg-slate-50" />
       </div>
       <div>
-        <label class="block text-xs font-bold text-zinc-300 mb-1">Gemini API Key（僅儲存於你的瀏覽器本機）</label>
+        <label class="block text-sm font-bold text-slate-700 mb-1">Gemini API Key（僅儲存於你的瀏覽器本機）</label>
         <div class="flex gap-1.5">
           <input id="cfg_geminiKey" type="password" placeholder="貼上 AIzaSy 開頭的金鑰..."
-            class="flex-1 border border-white/12 rounded-lg px-3 py-2 text-xs font-mono bg-zinc-950/75 text-white" />
-          <button onclick="testGeminiKey()" class="px-3 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200 border border-white/12 whitespace-nowrap">
+            class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono" />
+          <button onclick="testGeminiKey()" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 whitespace-nowrap">
             測試金鑰
           </button>
         </div>
-        <p id="keyTestResult" class="text-[11px] text-zinc-400 mt-1">在同一個手機瀏覽器儲存一次即可永久記住。</p>
+        <p id="keyTestResult" class="text-xs text-slate-500 mt-1">在同一個手機瀏覽器儲存一次即可永久記住。</p>
       </div>
       <div class="flex gap-2 pt-2">
-        <button onclick="openManualAdd()" class="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/12 font-semibold">
+        <button onclick="openManualAdd()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm">
           手動新增名片
         </button>
-        <button onclick="saveSettings()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold">
+        <button onclick="saveSettings()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">
           儲存設定
         </button>
       </div>
@@ -491,15 +414,15 @@
   </div>
 
   <!-- 全螢幕載入遮罩 -->
-  <div id="loadingOverlay" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-[1px] flex items-center justify-center">
-    <div class="stock-glass px-6 py-4 rounded-2xl shadow-xl flex items-center gap-3">
-      <div class="w-5 h-5 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
-      <span id="loadingText" class="text-sm font-semibold text-white">處理中...</span>
+  <div id="loadingOverlay" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-center justify-center">
+    <div class="bg-white px-6 py-4 rounded-2xl shadow-xl flex items-center gap-3">
+      <div class="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+      <span id="loadingText" class="text-base font-semibold text-slate-700">處理中...</span>
     </div>
   </div>
 
-  <!-- 複製成功提示 -->
-  <div id="toastBanner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 stock-glass px-4 py-2 rounded-full text-xs font-bold text-emerald-300 shadow-xl">
+  <!-- 複製/語音提示 -->
+  <div id="toastBanner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-full text-sm font-bold shadow-xl max-w-[90vw] truncate">
     已複製
   </div>
 
@@ -515,6 +438,8 @@
     let currentPendingThumbDataUrl = "";
     let batchRawImages = [];
     let toastTimer = null;
+    let activeRecognition = null;
+    let activeVoiceBtnId = "";
 
     function showToast(msg) {
       const el = document.getElementById("toastBanner");
@@ -523,7 +448,7 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         el.classList.add("hidden");
-      }, 1500);
+      }, 1700);
     }
 
     async function copyTextToClipboard(text, label = "內容") {
@@ -545,15 +470,103 @@
           document.execCommand("copy");
           document.body.removeChild(ta);
         }
-        showToast(`已複製${label}：${val}`);
+        showToast(`已複製${label}`);
       } catch (err) {
         showToast(`複製${label}失敗`);
       }
     }
 
-    function copyFieldValue(inputId, label) {
-      const el = document.getElementById(inputId);
-      copyTextToClipboard(el ? el.value : "", label);
+    // 卡片個人複製鍵：依序複製「公司、統編、職務、人名、電話、email」
+    function buildCardCopyText(c) {
+      const tax = c.personalTaxId || c.taxId || "";
+      const phone = [c.mobile, c.phone].filter(Boolean).join(" / ");
+      const lines = [
+        `公司：${c.company || ""}`,
+        `統編：${tax}`,
+        `職務：${c.title || ""}`,
+        `人名：${c.name || ""}`,
+        `電話：${phone}`,
+        `email：${c.email || ""}`
+      ];
+      return lines.join("\n");
+    }
+
+    function copyCardSummaryByIndex(idx) {
+      const c = window._currentFilteredList[idx];
+      if (!c) return;
+      copyTextToClipboard(buildCardCopyText(c), "聯絡人資料");
+    }
+
+    // 編輯彈窗「複製全部」：複製表單內所有內容
+    function copyAllFormContent() {
+      const tax = document.getElementById("f_personalTaxId").value.trim() || document.getElementById("f_taxId").value.trim();
+      const phone = [document.getElementById("f_mobile").value.trim(), document.getElementById("f_phone").value.trim()].filter(Boolean).join(" / ");
+      const lines = [
+        `公司：${document.getElementById("f_company").value.trim()}`,
+        `個人統編：${document.getElementById("f_personalTaxId").value.trim()}`,
+        `公司統編：${document.getElementById("f_taxId").value.trim()}`,
+        `統編：${tax}`,
+        `職務：${document.getElementById("f_title").value.trim()}`,
+        `部門：${document.getElementById("f_department").value.trim()}`,
+        `人名：${document.getElementById("f_name").value.trim()}`,
+        `電話：${phone}`,
+        `email：${document.getElementById("f_email").value.trim()}`,
+        `地址：${document.getElementById("f_address").value.trim()}`,
+        `場合：${document.getElementById("f_occasion").value.trim()}`,
+        `標籤：${document.getElementById("f_tags").value.trim()}`,
+        `備註：${document.getElementById("f_notes").value.trim()}`
+      ];
+      copyTextToClipboard(lines.join("\n"), "表單全部內容");
+    }
+
+    // 中文語音輸入（查詢名片 & AI 分析共用）
+    function toggleVoiceInput(inputId, btnId, triggerRenderOnResult = false) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("此瀏覽器目前不支援語音辨識，建議使用 Chrome 或最新版 Safari，或直接用鍵盤語音聽寫。");
+        return;
+      }
+
+      if (activeRecognition) {
+        activeRecognition.stop();
+        return;
+      }
+
+      const btn = document.getElementById(btnId);
+      const inputEl = document.getElementById(inputId);
+      const recognition = new SpeechRecognition();
+      recognition.lang = "zh-TW";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      activeRecognition = recognition;
+      activeVoiceBtnId = btnId;
+      if (btn) btn.classList.add("voice-listening");
+      showToast("請開始用中文說話...");
+
+      recognition.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript || "";
+        if (transcript && inputEl) {
+          inputEl.value = transcript;
+          if (triggerRenderOnResult) renderCards();
+          showToast(`已辨識：${transcript}`);
+        }
+      };
+
+      recognition.onerror = () => {
+        showToast("語音辨識未成功，請再試一次");
+      };
+
+      recognition.onend = () => {
+        if (activeVoiceBtnId) {
+          const prevBtn = document.getElementById(activeVoiceBtnId);
+          if (prevBtn) prevBtn.classList.remove("voice-listening");
+        }
+        activeRecognition = null;
+        activeVoiceBtnId = "";
+      };
+
+      recognition.start();
     }
 
     function getGasUrl() {
@@ -658,19 +671,19 @@
       const resEl = document.getElementById("keyTestResult");
       if (!key) {
         resEl.innerText = "❌ 請先貼上 API Key";
-        resEl.className = "text-[11px] text-rose-400 mt-1 font-bold";
+        resEl.className = "text-xs text-rose-600 mt-1 font-bold";
         return;
       }
       resEl.innerText = "正在測試連線與配對最新模型...";
-      resEl.className = "text-[11px] text-amber-300 mt-1";
+      resEl.className = "text-xs text-amber-600 mt-1";
       try {
         cachedWorkingModel = "";
         await callGeminiAPI(key, [{ text: "Hi" }]);
         resEl.innerText = `✅ 連線成功！已自動配對可用模型：${cachedWorkingModel}`;
-        resEl.className = "text-[11px] text-emerald-300 mt-1 font-bold";
+        resEl.className = "text-xs text-emerald-600 mt-1 font-bold";
       } catch (err) {
         resEl.innerText = `❌ ${err.message}`;
-        resEl.className = "text-[11px] text-rose-400 mt-1 font-bold";
+        resEl.className = "text-xs text-rose-600 mt-1 font-bold";
       }
     }
 
@@ -678,7 +691,7 @@
       const gasUrl = getGasUrl();
       const statusEl = document.getElementById("syncStatus");
       statusEl.innerText = "同步中...";
-      statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/25 font-medium";
+      statusEl.className = "text-sm px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold";
 
       try {
         const res = await fetch(`${gasUrl}?action=getAll`);
@@ -686,7 +699,7 @@
         if (json.status === "success") {
           allCards = json.data || [];
           statusEl.innerText = "已同步";
-          statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 font-medium";
+          statusEl.className = "text-sm px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold";
           renderTagFilters();
           renderCards();
         } else {
@@ -694,13 +707,13 @@
         }
       } catch (err) {
         statusEl.innerText = "連線失敗";
-        statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-400/25 font-medium";
+        statusEl.className = "text-sm px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600 font-semibold";
       }
     }
 
     function saveCard() {
       const name = document.getElementById("f_name").value.trim();
-      if (!name) return alert("請至少填寫「姓名」！");
+      if (!name) return alert("請至少填寫「人名」！");
 
       const existingId = document.getElementById("f_id").value.trim();
       const finalImageUrl = currentPendingThumbDataUrl || document.getElementById("f_imageUrl").value.trim();
@@ -710,6 +723,7 @@
         name,
         title: document.getElementById("f_title").value.trim(),
         company: document.getElementById("f_company").value.trim(),
+        personalTaxId: document.getElementById("f_personalTaxId").value.trim(),
         taxId: document.getElementById("f_taxId").value.trim(),
         department: document.getElementById("f_department").value.trim(),
         mobile: document.getElementById("f_mobile").value.trim(),
@@ -735,7 +749,7 @@
 
       const statusEl = document.getElementById("syncStatus");
       statusEl.innerText = "背景寫入中...";
-      statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/25 font-medium";
+      statusEl.className = "text-sm px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold";
 
       fetch(getGasUrl(), {
         method: "POST",
@@ -745,12 +759,12 @@
       })
       .then(() => {
         statusEl.innerText = "已同步";
-        statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 font-medium";
+        statusEl.className = "text-sm px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold";
       })
       .catch(err => {
         console.error("背景儲存錯誤：", err);
         statusEl.innerText = "寫入異常";
-        statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-400/25 font-medium";
+        statusEl.className = "text-sm px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600 font-semibold";
       });
     }
 
@@ -768,7 +782,7 @@
 
       const statusEl = document.getElementById("syncStatus");
       statusEl.innerText = "背景同步刪除中...";
-      statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/25 font-medium";
+      statusEl.className = "text-sm px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold";
 
       fetch(getGasUrl(), {
         method: "POST",
@@ -778,7 +792,7 @@
       })
       .then(() => {
         statusEl.innerText = "已同步";
-        statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 font-medium";
+        statusEl.className = "text-sm px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold";
       })
       .catch(err => {
         console.error("背景刪除失敗，重新同步：", err);
@@ -793,6 +807,7 @@
       deleteContact(id, name, company);
     }
 
+    // ==================== 高畫質壓縮與裁切（優先 1100px / 0.78，超字元自動分層微調） ====================
     function compressImage(dataUrl, maxDim = 1400, quality = 0.85) {
       return new Promise((resolve) => {
         const img = new Image();
@@ -909,14 +924,14 @@
       btnEl.disabled = batchRawImages.length === 0;
 
       if (batchRawImages.length === 0) {
-        gridEl.innerHTML = `<div class="col-span-full flex items-center justify-center text-xs text-zinc-500">尚未加入照片，請點擊上方按鈕拍照或多選照片</div>`;
+        gridEl.innerHTML = `<div class="col-span-full flex items-center justify-center text-sm text-slate-400">尚未加入照片，請點擊上方按鈕拍照或多選照片</div>`;
         return;
       }
 
       gridEl.innerHTML = batchRawImages.map((src, idx) => `
-        <div class="relative group aspect-[4/3] bg-black rounded-lg overflow-hidden border border-white/15">
+        <div class="relative group aspect-[4/3] bg-black rounded-lg overflow-hidden border border-slate-200">
           <img src="${src}" class="w-full h-full object-cover" />
-          <span class="absolute bottom-1 left-1 bg-black/75 text-zinc-200 text-[10px] px-1.5 py-0.5 rounded">#${idx + 1}</span>
+          <span class="absolute bottom-1 left-1 bg-black/70 text-white text-xs px-1.5 py-0.5 rounded">#${idx + 1}</span>
           <button onclick="removeBatchImage(${idx})" class="absolute top-1 right-1 bg-rose-600 text-white rounded-full p-0.5 shadow">
             <i data-lucide="x" class="w-3.5 h-3.5"></i>
           </button>
@@ -944,7 +959,8 @@
   {
     "name": "姓名",
     "company": "公司名稱",
-    "taxId": "統一編號(若有名片上寫統編或8碼數字請填入)",
+    "personalTaxId": "個人統編(若有標示請填入)",
+    "taxId": "公司統一編號(若有8碼數字請填入)",
     "department": "部門",
     "title": "職稱",
     "mobile": "手機號碼",
@@ -988,6 +1004,7 @@
               id: "card_" + (Date.now() + i * 100 + j) + "_" + Math.floor(Math.random() * 1000),
               name: c.name || "未辨識姓名",
               company: c.company || "",
+              personalTaxId: c.personalTaxId || "",
               taxId: c.taxId || "",
               department: c.department || "",
               title: c.title || "",
@@ -1016,7 +1033,7 @@
 
         const statusEl = document.getElementById("syncStatus");
         statusEl.innerText = "背景入庫中...";
-        statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/25 font-medium";
+        statusEl.className = "text-sm px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold";
 
         fetch(getGasUrl(), {
           method: "POST",
@@ -1026,12 +1043,12 @@
         })
         .then(() => {
           statusEl.innerText = "已同步";
-          statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 font-medium";
+          statusEl.className = "text-sm px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold";
         })
         .catch(err => {
           console.error("背景批量入庫錯誤：", err);
           statusEl.innerText = "寫入異常";
-          statusEl.className = "text-xs px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-400/25 font-medium";
+          statusEl.className = "text-sm px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-600 font-semibold";
         });
       } catch (err) {
         alert("批量辨識發生錯誤：\n" + err.message);
@@ -1084,7 +1101,7 @@
       try {
         const base64Content = base64DataUrl.split(",")[1];
         const prompt = `你是一個精準的名片 OCR 辨識助手。請辨識圖片中的名片文字，嚴格只回傳純 JSON 物件（不要 markdown 符號），欄位如下：
-{"name":"姓名","company":"公司名稱","taxId":"統一編號","department":"部門","title":"職稱","mobile":"手機號碼","phone":"公司電話(若有分機請寫成 電話#分機)","email":"Email","address":"公司地址","tags":"根據產業自動推薦1個#開頭標籤，例如 #科技業"}
+{"name":"姓名","company":"公司名稱","personalTaxId":"個人統編","taxId":"公司統一編號","department":"部門","title":"職稱","mobile":"手機號碼","phone":"公司電話(若有分機請寫成 電話#分機)","email":"Email","address":"公司地址","tags":"根據產業自動推薦1個#開頭標籤，例如 #科技業"}
 若某欄位沒有資訊請填 ""。`;
 
         const rawText = await callGeminiAPI(apiKey, [
@@ -1132,6 +1149,7 @@
       document.getElementById("f_name").value = c.name || "";
       document.getElementById("f_title").value = c.title || "";
       document.getElementById("f_company").value = c.company || "";
+      document.getElementById("f_personalTaxId").value = c.personalTaxId || "";
       document.getElementById("f_taxId").value = c.taxId || "";
       document.getElementById("f_department").value = c.department || "";
       document.getElementById("f_mobile").value = c.mobile || "";
@@ -1151,10 +1169,10 @@
       });
 
       const bar = document.getElementById("tagFilterBar");
-      let html = `<button onclick="selectTagFilter('')" class="px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${selectedTag === '' ? 'bg-emerald-500 text-zinc-950 font-bold' : 'bg-zinc-900/80 text-zinc-300 border border-white/10'}">全部 (${allCards.length})</button>`;
+      let html = `<button onclick="selectTagFilter('')" class="px-3.5 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap ${selectedTag === '' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">全部 (${allCards.length})</button>`;
       tagSet.forEach(tag => {
         const active = selectedTag === tag;
-        html += `<button onclick="selectTagFilter('${tag}')" class="px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${active ? 'bg-emerald-500 text-zinc-950 font-bold' : 'bg-zinc-900/80 text-zinc-300 border border-white/10 hover:border-white/25'}">${tag}</button>`;
+        html += `<button onclick="selectTagFilter('${tag}')" class="px-3.5 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap ${active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${tag}</button>`;
       });
       bar.innerHTML = html;
     }
@@ -1178,7 +1196,7 @@
         const matchTag = !selectedTag || (c.tags && c.tags.includes(selectedTag));
         if (!matchTag) return false;
         if (!q) return true;
-        const searchable = [c.name, c.company, c.taxId, c.department, c.title, c.mobile, c.phone, c.email, c.address, c.occasion, c.tags, c.notes]
+        const searchable = [c.name, c.company, c.personalTaxId, c.taxId, c.department, c.title, c.mobile, c.phone, c.email, c.address, c.occasion, c.tags, c.notes]
           .join(" ").toLowerCase();
         return searchable.includes(q);
       });
@@ -1187,7 +1205,7 @@
       const grid = document.getElementById("cardGrid");
 
       if (filtered.length === 0) {
-        grid.innerHTML = `<div class="col-span-full stock-card text-center py-12 text-zinc-400 text-sm rounded-2xl">找不到符合條件的名片</div>`;
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 text-base bg-white rounded-2xl border border-slate-200">找不到符合條件的名片</div>`;
         return;
       }
 
@@ -1195,86 +1213,62 @@
         const phoneDisplay = [c.mobile, c.phone].filter(Boolean).join(" / ");
         const primaryDial = (c.mobile || c.phone || "").split("#")[0].trim();
         const hasValidImage = !!(c.imageUrl && c.imageUrl.startsWith("data:image"));
+        const displayTax = c.personalTaxId || c.taxId || "未填寫";
 
         return `
-        <div class="stock-card rounded-2xl p-4 transition flex flex-col justify-between">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between">
           <div>
             <div class="flex justify-between items-start gap-2">
               <div class="min-w-0 flex-1">
-                ${c.company
-                  ? `<h2 class="font-bold text-lg text-white leading-snug break-words">${c.company}</h2>`
-                  : `<h2 class="font-bold text-lg text-zinc-400 leading-snug">未填寫公司</h2>`}
-                <div class="flex items-center gap-2 flex-wrap mt-1">
-                  <span class="font-bold text-sm text-emerald-300">${c.name || '未命名'}</span>
-                  ${c.title ? `<span class="text-xs font-medium text-zinc-300">${c.title}</span>` : ''}
-                  ${c.taxId ? `<span class="text-[11px] font-mono text-zinc-300 bg-zinc-950/75 px-1.5 py-0.5 rounded border border-white/10">統編 ${c.taxId}</span>` : ''}
+                <h2 class="font-bold text-xl text-slate-900 leading-snug break-words">${c.company || '未填寫公司'}</h2>
+                <div class="mt-1.5 space-y-1 text-base text-slate-800">
+                  <div><span class="text-slate-500">人名：</span><strong class="text-slate-950">${c.name || '未命名'}</strong></div>
+                  <div><span class="text-slate-500">職位：</span><span class="font-semibold text-indigo-700">${c.title || '未填寫'}</span></div>
+                  <div><span class="text-slate-500">統編：</span><span class="font-mono text-slate-800">${displayTax}</span></div>
                 </div>
               </div>
 
-              <div class="flex items-center gap-0.5 shrink-0">
-                <button onclick="openEditByIndex(${idx})" title="編輯聯絡人" class="p-1.5 text-zinc-400 hover:text-white rounded-lg">
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="copyCardSummaryByIndex(${idx})" title="一鍵複製此人資料" class="p-2 text-indigo-600 hover:bg-indigo-50 rounded-xl border border-indigo-200 bg-indigo-50/50">
+                  <i data-lucide="copy" class="w-4 h-4"></i>
+                </button>
+                <button onclick="openEditByIndex(${idx})" title="編輯聯絡人" class="p-2 text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-xl">
                   <i data-lucide="edit-3" class="w-4 h-4"></i>
                 </button>
-                <button onclick="deleteByIndex(${idx})" title="刪除整個聯絡人" class="p-1.5 text-rose-400/80 hover:text-rose-300 rounded-lg">
+                <button onclick="deleteByIndex(${idx})" title="刪除整個聯絡人" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl">
                   <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>
               </div>
             </div>
 
-            <div class="mt-3 pt-2.5 stock-divider space-y-1.5 text-xs text-zinc-200">
-              <div class="flex items-center justify-between gap-2">
-                <span class="truncate text-zinc-300">人名：<strong class="text-white">${c.name || '未命名'}</strong></span>
-                <button type="button" onclick="copyByIndex(${idx}, 'name')" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/15 text-zinc-100 border border-white/12 flex items-center gap-1 shrink-0 font-medium">
-                  <i data-lucide="copy" class="w-3 h-3"></i> 複製人名
-                </button>
-              </div>
-
+            <div class="mt-3 pt-2.5 border-t border-slate-100 space-y-1.5 text-sm text-slate-700">
               ${phoneDisplay ? `
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <i data-lucide="phone" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-                    <span class="font-mono text-zinc-100 truncate">${phoneDisplay}</span>
-                  </div>
-                  <button type="button" onclick="copyByIndex(${idx}, 'phone')" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/15 text-zinc-100 border border-white/12 flex items-center gap-1 shrink-0 font-medium">
-                    <i data-lucide="copy" class="w-3 h-3"></i> 複製電話
-                  </button>
+                <div class="flex items-center gap-2">
+                  <i data-lucide="phone" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                  <span class="font-mono text-sm font-medium text-slate-900">${phoneDisplay}</span>
                 </div>` : ''}
-
               ${c.email ? `
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <i data-lucide="mail" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i>
-                    <span class="truncate text-zinc-100">${c.email}</span>
-                  </div>
-                  <button type="button" onclick="copyByIndex(${idx}, 'email')" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/15 text-zinc-100 border border-white/12 flex items-center gap-1 shrink-0 font-medium">
-                    <i data-lucide="copy" class="w-3 h-3"></i> 複製 Email
-                  </button>
+                <div class="flex items-center gap-2 truncate">
+                  <i data-lucide="mail" class="w-4 h-4 text-sky-600 shrink-0"></i>
+                  <span class="truncate text-sm font-medium text-slate-900">${c.email}</span>
                 </div>` : ''}
             </div>
           </div>
 
-          <div class="mt-3.5 pt-2.5 stock-divider grid grid-cols-3 gap-1.5 text-xs font-semibold">
-            ${primaryDial ? `<a href="tel:${primaryDial}" class="flex items-center justify-center gap-1 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 hover:bg-emerald-500/25"><i data-lucide="phone-call" class="w-3.5 h-3.5"></i> 撥號</a>`
-                          : `<span class="flex items-center justify-center gap-1 py-1.5 rounded-lg bg-zinc-950/50 text-zinc-600 border border-white/5"><i data-lucide="phone-call" class="w-3.5 h-3.5"></i> 無電話</span>`}
+          <div class="mt-3.5 pt-2.5 border-t border-slate-100 grid grid-cols-3 gap-2 text-sm font-semibold">
+            ${primaryDial ? `<a href="tel:${primaryDial}" class="flex items-center justify-center gap-1 py-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100"><i data-lucide="phone-call" class="w-4 h-4"></i> 撥號</a>`
+                          : `<span class="flex items-center justify-center gap-1 py-2 rounded-xl bg-slate-50 text-slate-300"><i data-lucide="phone-call" class="w-4 h-4"></i> 無電話</span>`}
 
-            ${c.email ? `<a href="mailto:${c.email}" class="flex items-center justify-center gap-1 py-1.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-400/25 hover:bg-sky-500/25"><i data-lucide="send" class="w-3.5 h-3.5"></i> 寄信</a>`
-                      : `<span class="flex items-center justify-center gap-1 py-1.5 rounded-lg bg-zinc-950/50 text-zinc-600 border border-white/5"><i data-lucide="send" class="w-3.5 h-3.5"></i> 無信箱</span>`}
+            ${c.email ? `<a href="mailto:${c.email}" class="flex items-center justify-center gap-1 py-2 rounded-xl bg-sky-50 text-sky-700 hover:bg-sky-100"><i data-lucide="send" class="w-4 h-4"></i> 寄信</a>`
+                      : `<span class="flex items-center justify-center gap-1 py-2 rounded-xl bg-slate-50 text-slate-300"><i data-lucide="send" class="w-4 h-4"></i> 無信箱</span>`}
 
-            ${hasValidImage ? `<button onclick="viewPhotoByIndex(${idx})" class="flex items-center justify-center gap-1 py-1.5 rounded-lg bg-white/10 text-zinc-100 border border-white/15 hover:bg-white/15"><i data-lucide="image" class="w-3.5 h-3.5"></i> 原圖</button>`
-                            : `<span class="flex items-center justify-center gap-1 py-1.5 rounded-lg bg-zinc-950/50 text-zinc-600 border border-white/5"><i data-lucide="image" class="w-3.5 h-3.5"></i> 無原圖</span>`}
+            ${hasValidImage ? `<button onclick="viewPhotoByIndex(${idx})" class="flex items-center justify-center gap-1 py-2 rounded-xl bg-amber-50 text-amber-800 hover:bg-amber-100"><i data-lucide="image" class="w-4 h-4"></i> 原圖</button>`
+                            : `<span class="flex items-center justify-center gap-1 py-2 rounded-xl bg-slate-50 text-slate-300"><i data-lucide="image" class="w-4 h-4"></i> 無原圖</span>`}
           </div>
         </div>`;
       }).join("");
       window._currentFilteredList = filtered;
       lucide.createIcons();
-    }
-
-    function copyByIndex(idx, type) {
-      const c = window._currentFilteredList[idx];
-      if (!c) return;
-      if (type === "name") copyTextToClipboard(c.name, "人名");
-      else if (type === "phone") copyTextToClipboard(c.mobile || c.phone, "電話");
-      else if (type === "email") copyTextToClipboard(c.email, "Email");
     }
 
     function openEditByIndex(idx) {
@@ -1300,11 +1294,12 @@
         const workbook = XLSX.read(e.target.result, { type: "binary" });
         const rawRows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
         parsedExcelRows = rawRows.map(r => ({
-          name: r["姓名"] || r["聯絡人"] || r["Name"] || r["name"] || "",
+          name: r["姓名"] || r["聯絡人"] || r["人名"] || r["Name"] || r["name"] || "",
           company: r["公司"] || r["公司名稱"] || r["Company"] || r["company"] || "",
-          taxId: String(r["統一編號"] || r["統編"] || r["TaxId"] || r["taxId"] || ""),
+          personalTaxId: String(r["個人統編"] || r["PersonalTaxId"] || r["personalTaxId"] || ""),
+          taxId: String(r["統一編號"] || r["公司統編"] || r["統編"] || r["TaxId"] || r["taxId"] || ""),
           department: r["部門"] || r["Department"] || r["department"] || "",
-          title: r["職稱"] || r["職位"] || r["Title"] || r["title"] || "",
+          title: r["職稱"] || r["職位"] || r["職務"] || r["Title"] || r["title"] || "",
           mobile: String(r["手機"] || r["行動電話"] || r["Mobile"] || r["mobile"] || ""),
           phone: String(r["電話"] || r["公司電話"] || r["Phone"] || r["phone"] || ""),
           email: r["Email"] || r["email"] || r["信箱"] || r["電子郵件"] || "",
@@ -1343,7 +1338,8 @@
     function exportExcel() {
       if (allCards.length === 0) return alert("目前沒有資料可匯出");
       const exportData = allCards.map(c => ({
-        "姓名": c.name, "公司名稱": c.company, "統一編號": c.taxId, "部門": c.department, "職稱": c.title,
+        "公司名稱": c.company, "個人統編": c.personalTaxId, "公司統編": c.taxId,
+        "人名": c.name, "職位": c.title, "部門": c.department,
         "手機": c.mobile, "公司電話": c.phone, "Email": c.email, "公司地址": c.address,
         "認識場合": c.occasion, "標籤": c.tags, "備註": c.notes, "建立時間": c.createdAt
       }));
@@ -1355,7 +1351,7 @@
 
     function clearAiAnalysis() {
       document.getElementById("aiPromptInput").value = "";
-      document.getElementById("aiResultBox").innerText = "點擊上方快捷分析按鈕，或輸入任何問題，AI 將即時分析你名片庫中的所有資料。";
+      document.getElementById("aiResultBox").innerText = "點擊上方快捷分析按鈕，或輸入/用語音說出任何問題，AI 將即時分析你名片庫中的所有資料。";
     }
 
     async function runAiAnalysis(presetPrompt) {
@@ -1374,8 +1370,10 @@
       resultBox.innerText = "AI 正在分析你的名片資料庫，請稍候...";
 
       const compactCards = allCards.map(c => ({
-        姓名: c.name, 公司: c.company, 統一編號: c.taxId, 部門: c.department, 職稱: c.title,
-        手機: c.mobile, 電話分機: c.phone, Email: c.email, 認識場合: c.occasion, 標籤: c.tags, 備註: c.notes
+        公司: c.company, 個人統編: c.personalTaxId, 公司統編: c.taxId,
+        人名: c.name, 職位: c.title, 部門: c.department,
+        手機: c.mobile, 電話分機: c.phone, Email: c.email,
+        認識場合: c.occasion, 標籤: c.tags, 備註: c.notes
       }));
 
       try {
